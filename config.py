@@ -22,7 +22,7 @@ class Config:
 
     DB_URL = os.environ.get(
         'DATABASE_URL',
-        'postgresql://neondb_owner:npg_gNoc1rj2QElk@ep-proud-dust-bdaj457n-pooler.'
+        'postgresql://neondb_owner:npg_1ZpM8vgwKBdj@ep-divine-math-bd5clajj-pooler.'
         'c-8.us-east-2.aws.neon.tech/Library_mgt_System?sslmode=require',
     )
     DB = _parse_db_url(DB_URL)
