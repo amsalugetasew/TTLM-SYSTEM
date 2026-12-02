@@ -39,18 +39,25 @@ def requests_queue():
     counts = {r['status']: r['n'] for r in db.q(
         'SELECT status, COUNT(*) AS n FROM borrow_requests GROUP BY status')}
 
-    where, params = ['1=1' if status == 'all' else 'r.status = %s'], ([] if status == 'all' else [status])
+    if status == 'all':
+        where = ['1=1']
+        params = []
+    else:
+        where = ['r.status = %s']
+        params = [status]
+
     if q:
         like = f'%{q}%'
         where.append('(m.full_name ILIKE %s OR m.member_code ILIKE %s OR '
                      'b.title ILIKE %s OR b.book_code ILIKE %s OR r.request_code ILIKE %s)')
         params += [like] * 5
 
+    w = ' AND '.join(where)
     total = db.scalar(
         f'''SELECT COUNT(*) FROM borrow_requests r
              JOIN members m ON r.member_id = m.id
              JOIN books b ON r.book_id = b.id
-             WHERE {" AND ".join(where)}''', params) or 0
+             WHERE {w}''', params) or 0
     rows = db.q(
         f'''SELECT r.*, b.title, b.book_code, m.full_name, m.member_code,
                     (SELECT COUNT(*) FROM loans WHERE member_id = m.id
@@ -58,7 +65,7 @@ def requests_queue():
             FROM borrow_requests r
             JOIN members m ON r.member_id = m.id
             JOIN books b ON r.book_id = b.id
-            WHERE {" AND ".join(where)}
+            WHERE {w}
             ORDER BY r.requested_at DESC LIMIT %s OFFSET %s''',
         params + [per, (page - 1) * per])
     return render_template('lms/requests_queue.html', requests=rows, status=status,

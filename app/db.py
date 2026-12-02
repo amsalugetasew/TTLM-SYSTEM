@@ -141,19 +141,75 @@ def _http_query(sql, params=()):
 
 # ── Public API ───────────────────────────────────────────────────────────────
 
+# PostgreSQL type OIDs returned in Neon's "fields[].dataTypeID"
+_DATE_OIDS      = {1082}            # date
+_TIMESTAMP_OIDS = {1114, 1184}      # timestamp, timestamptz
+_INT_OIDS       = {20, 21, 23, 26}  # int8, int2, int4, oid
+_FLOAT_OIDS     = {700, 701}        # float4, float8
+_NUMERIC_OIDS   = {1700}            # numeric
+
+
+def _cast_value(value, oid):
+    """Convert a string value from the Neon HTTP API to the right Python type."""
+    if value is None:
+        return None
+    if oid in _TIMESTAMP_OIDS:
+        for fmt in ('%Y-%m-%dT%H:%M:%S.%f', '%Y-%m-%dT%H:%M:%S',
+                    '%Y-%m-%d %H:%M:%S.%f', '%Y-%m-%d %H:%M:%S',
+                    '%Y-%m-%dT%H:%M:%S.%f+00', '%Y-%m-%dT%H:%M:%SZ'):
+            try:
+                return datetime.strptime(str(value)[:26], fmt[:len(str(value)[:26])])
+            except ValueError:
+                continue
+        # fallback — try common formats
+        for fmt in ('%Y-%m-%dT%H:%M:%S.%f', '%Y-%m-%dT%H:%M:%S',
+                    '%Y-%m-%d %H:%M:%S.%f', '%Y-%m-%d %H:%M:%S'):
+            try:
+                return datetime.strptime(str(value)[:19], fmt[:19])
+            except ValueError:
+                continue
+        return value  # leave as string if unparseable
+    if oid in _DATE_OIDS:
+        try:
+            return datetime.strptime(str(value)[:10], '%Y-%m-%d').date()
+        except ValueError:
+            return value
+    if oid in _INT_OIDS:
+        try:
+            return int(value)
+        except (ValueError, TypeError):
+            return value
+    if oid in _FLOAT_OIDS:
+        try:
+            return float(value)
+        except (ValueError, TypeError):
+            return value
+    if oid in _NUMERIC_OIDS:
+        try:
+            return Decimal(str(value))
+        except Exception:
+            return value
+    return value
+
+
+def _cast_row(row_dict, fields):
+    """Apply type casting to every column in a row dict."""
+    oid_map = {f['name']: f.get('dataTypeID', 0) for f in fields}
+    return {k: _cast_value(v, oid_map.get(k, 0)) for k, v in row_dict.items()}
+
+
 def q(sql, params=()):
     """Run a query; return list of dicts keyed by column name."""
     data = _http_query(sql, params)
     fields = data.get('fields', [])
     cols = [f['name'] for f in fields]
     rows = data.get('rows', [])
-    # Neon returns rows as lists (array mode off = objects, but we keep it safe)
     result = []
     for row in rows:
         if isinstance(row, dict):
-            result.append(row)
+            result.append(_cast_row(row, fields))
         else:
-            result.append(dict(zip(cols, row)))
+            result.append(_cast_row(dict(zip(cols, row)), fields))
     return result
 
 
@@ -166,12 +222,14 @@ def scalar(sql, params=()):
     """Return a single scalar value from the first column of the first row."""
     data = _http_query(sql, params)
     rows = data.get('rows', [])
+    fields = data.get('fields', [])
     if not rows:
         return None
     row = rows[0]
-    if isinstance(row, dict):
-        return next(iter(row.values()), None)
-    return row[0] if row else None
+    value = next(iter(row.values()), None) if isinstance(row, dict) else (row[0] if row else None)
+    if value is not None and fields:
+        value = _cast_value(value, fields[0].get('dataTypeID', 0))
+    return value
 
 
 def execute(sql, params=()):
