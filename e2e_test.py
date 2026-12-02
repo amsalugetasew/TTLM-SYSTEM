@@ -60,11 +60,12 @@ def cleanup():
                 "UPDATE users SET password_hash = %s, must_change_password = true "
                 "WHERE username = 'admin'",
                 [generate_password_hash('admin123')])
-            # Reset code sequences so codes start from 1 again.
+            # Reset code sequences so codes start from 1 again. users_id_seq
+            # must account for the kept admin row (id = 1).
             for seq in ['books_id_seq', 'members_id_seq', 'loans_id_seq',
-                        'borrow_requests_id_seq', 'users_id_seq',
-                        'audit_logs_id_seq']:
+                        'borrow_requests_id_seq', 'audit_logs_id_seq']:
                 db.execute(f'ALTER SEQUENCE {seq} RESTART WITH 1', [])
+            db.execute('ALTER SEQUENCE users_id_seq RESTART WITH 2', [])
     except Exception:
         log('cleanup failed:\n' + traceback.format_exc())
 
