@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('requests') }} – {{ t('library') }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ t('requests') }}</h1>
+    <p class="page-sub amharic" style="font-size:var(--fs-sm)">{{ t('requests') }}</p>
+  </div>
+</div>
+
+<!-- Status tabs -->
+<div class="report-tabs" style="margin-bottom:1rem">
+  {% for sv, sk, color in [('pending','req_pending','orange'),('fulfilled','req_fulfilled','green'),('rejected','req_rejected','red'),('cancelled','req_cancelled','')] %}
+  <a href="{{ url_for('lms.requests_queue', status=sv) }}"
+     class="rtab {% if status_filter == sv %}active{% endif %}">
+    {{ t(sk) }}
+    <span class="tab-count tab-{{ color }}">{{ counts[sv] }}</span>
+  </a>
+  {% endfor %}
+  <a href="{{ url_for('lms.requests_queue', status='') }}"
+     class="rtab {% if not status_filter %}active{% endif %}">{{ t('all') }}</a>
+</div>
+
+<form class="filter-bar" method="GET">
+  <input type="hidden" name="status" value="{{ status_filter }}">
+  <input type="text" name="q" value="{{ q }}" class="form-control search-input"
+         placeholder="{{ t('search_books') }}">
+  <button type="submit" class="btn btn-primary">{{ t('search') }}</button>
+  <a href="{{ url_for('lms.requests_queue', status=status_filter) }}" class="btn btn-ghost">{{ t('clear') }}</a>
+</form>
+
+<div class="it-wrap">
+  <div class="it-toolbar">
+    <span class="it-title">{{ t('requests') }}</span>
+    <span class="it-count">{{ total }} {{ t('results') }}</span>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="it-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>{{ t('req_code') }}</th>
+          <th>{{ t('book_code') }} / ርዕስ</th>
+          <th>{{ t('member_code') }} / ስም</th>
+          <th>{{ t('queue_pos') }}</th>
+          <th>{{ t('date') }}</th>
+          <th>{{ t('status') }}</th>
+          <th>{{ t('available') }}</th>
+          <th class="no-sort">{{ t('actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in reqs %}
+        <tr data-href="{{ url_for('lms.request_detail', req_id=r['id']) }}">
+          <td class="col-muted">{{ loop.index + (page-1)*25 }}</td>
+          <td class="col-code">
+            <a href="{{ url_for('lms.request_detail', req_id=r['id']) }}"
+               onclick="event.stopPropagation()">{{ r['request_code'] }}</a>
+          </td>
+          <td>
+            <div class="cell-main">{{ r['title_en'][:35] }}</div>
+            <div class="cell-sub col-code">{{ r['book_code'] }}</div>
+          </td>
+          <td>
+            <div class="cell-main">{{ r['full_name_en'] }}</div>
+            <div class="cell-sub col-code">{{ r['member_code'] }}</div>
+          </td>
+          <td style="text-align:center">
+            {% if r['queue_position'] %}
+            <span class="queue-pos">{{ r['queue_position'] }}</span>
+            {% else %}—{% endif %}
+          </td>
+          <td class="col-muted">{{ r['requested_at'][:10] }}</td>
+          <td>
+            {% set rs = {'pending':'yellow','fulfilled':'green','rejected':'red','cancelled':'gray','approved':'blue'} %}
+            <span class="spill spill-{{ rs.get(r['status'],'gray') }}">{{ r['status'] }}</span>
+          </td>
+          <td>
+            {% if r['book_available'] and r['copy_status'] == 'active' %}
+            <span class="spill spill-green">{{ t('available') }}</span>
+            {% else %}
+            <span class="spill spill-orange">{{ t('on_loan') }}</span>
+            {% endif %}
+          </td>
+          <td class="col-action">
+            {% if r['status'] == 'pending' %}
+            <form method="POST" action="{{ url_for('lms.request_approve', req_id=r['id']) }}"
+                  style="display:inline"
+                  onsubmit="return confirm('{{ t('approve') }}?')">
+              <input type="hidden" name="decision_note" value="">
+              <button class="btn-sm" style="background:#dcfce7;color:#166534;border-color:#bbf7d0"
+                      onclick="event.stopPropagation()">✔</button>
+            </form>
+            <button class="btn-sm btn-sm-delete"
+                    onclick="event.stopPropagation(); openRejectModal({{ r['id'] }}, '{{ r['request_code'] }}')">
+              ✕
+            </button>
+            {% endif %}
+          </td>
+        </tr>
+        {% if r['request_note'] %}
+        <tr style="background:#fafbff">
+          <td colspan="9" style="font-size:var(--fs-xs);color:var(--text-muted);padding-top:0;font-style:italic">
+            💬 {{ r['request_note'] }}
+          </td>
+        </tr>
+        {% endif %}
+        {% else %}
+        <tr><td colspan="9">
+          <div class="it-empty">{{ t('no_results') }}</div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="it-pagination">
+    <span>{{ t('page') }} {{ page }} {{ t('of') }} {{ pages }} &nbsp;·&nbsp; {{ total }} {{ t('results') }}</span>
+    <div class="pages">
+      {% if page > 1 %}<a href="?status={{ status_filter }}&q={{ q }}&page={{ page-1 }}" class="ppage">‹</a>{% endif %}
+      {% for p in range([1,page-2]|max,[pages,page+2]|min+1) %}
+      <a href="?status={{ status_filter }}&q={{ q }}&page={{ p }}" class="ppage {% if p==page %}active{% endif %}">{{ p }}</a>
+      {% endfor %}
+      {% if page < pages %}<a href="?status={{ status_filter }}&q={{ q }}&page={{ page+1 }}" class="ppage">›</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- ══ Reject Modal ════════════════════════════════════════ -->
+<div class="modal-backdrop" id="modal-reject">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h2>✕ {{ t('reject') }}</h2>
+      <button class="modal-close" data-modal-close="modal-reject">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="rejectLabel" style="font-size:var(--fs-sm);color:var(--text-muted);margin-bottom:.8rem"></p>
+      <form id="rejectForm" method="POST" action="">
+        <div class="form-group">
+          <label>{{ t('decision_note') }} <span class="text-muted">({{ t('optional') }})</span></label>
+          <textarea name="decision_note" class="form-control" rows="2"
+                    placeholder="{{ t('reject_reason_ph') }}"></textarea>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="submit" form="rejectForm" class="btn btn-primary"
+              style="background:var(--red);border-color:var(--red)">{{ t('reject') }}</button>
+      <button class="btn btn-ghost" data-modal-close="modal-reject">{{ t('cancel') }}</button>
+    </div>
+  </div>
+</div>
+
+<style>
+.tab-count{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;border-radius:20px;font-size:var(--fs-xs);font-weight:700;padding:0 .35rem;margin-left:.3rem}
+.tab-orange{background:#ffedd5;color:#9a3412}.tab-green{background:#dcfce7;color:#166534}.tab-red{background:#fee2e2;color:#991b1b}
+.queue-pos{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--tint-indigo);color:var(--brand-dark);font-size:var(--fs-xs);font-weight:700}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openRejectModal(id, code) {
+  document.getElementById('rejectLabel').textContent = code;
+  document.getElementById('rejectForm').action = '/lms/requests/' + id + '/reject';
+  openModal('modal-reject');
+}
+</script>
+{% endblock %}

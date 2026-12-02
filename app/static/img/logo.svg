@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="50" fill="#1a1f3c"/>
+  <circle cx="50" cy="50" r="44" fill="none" stroke="#6c63ff" stroke-width="3"/>
+  <!-- Church dome -->
+  <ellipse cx="50" cy="45" rx="20" ry="8" fill="#6c63ff" opacity=".9"/>
+  <rect x="30" y="45" width="40" height="22" rx="2" fill="#4f46e5"/>
+  <!-- Dove hint -->
+  <circle cx="50" cy="28" r="6" fill="white" opacity=".9"/>
+  <path d="M44 26 Q50 20 56 26" fill="white" opacity=".8"/>
+  <!-- Text -->
+  <text x="50" y="80" text-anchor="middle" font-family="serif" font-size="8" fill="white" opacity=".9">ጽርሐ ጽዮን</text>
+</svg>

@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Sign In – ጽርሐ ጽዮን{% endblock %}
+{% block body_class %}public-page{% endblock %}
+
+{% block public_content %}
+<div class="login-wrapper">
+  <div class="login-card">
+    <div class="login-brand">
+      <img src="{{ url_for('static', filename='img/logo.svg') }}"
+           alt="ጽርሐ ጽዮን" class="login-logo-img">
+      <h1>ጽርሐ ጽዮን ስ/ት/ቤት</h1>
+      {% if module %}
+      <p class="login-module-label">Sign in to access the
+        <strong>{{ module }}</strong> system</p>
+      {% else %}
+      <p>Sign in to continue</p>
+      {% endif %}
+    </div>
+
+    <form method="POST" class="login-form">
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <div class="form-group">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username"
+               class="form-control" required autofocus autocomplete="username"
+               placeholder="Enter your username">
+      </div>
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="input-with-toggle">
+          <input type="password" id="password" name="password"
+                 class="form-control" required autocomplete="current-password"
+                 placeholder="Enter your password">
+          <button type="button" class="pw-toggle" onclick="togglePw()">👁</button>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+    </form>
+
+    <div class="login-back">
+      <a href="{{ url_for('core.index') }}">← Back to community site</a>
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePw() {
+  const f = document.getElementById('password');
+  f.type = f.type === 'password' ? 'text' : 'password';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Platform Settings – Admin{% endblock %}
+{% block header_module %}⚙ Admin – Platform Settings{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Platform Settings</h1>
+  <nav class="breadcrumb"><a href="{{ url_for('core.dashboard') }}">Dashboard</a> › Admin › Settings</nav>
+</div>
+
+<div class="form-card max-500">
+  <form method="POST">
+    <div class="form-group">
+      <label>Site Name (English)</label>
+      <input type="text" name="site_name_en" class="form-control"
+             value="{{ settings.get('site_name_en', 'Tsira Tsion') }}">
+    </div>
+    <div class="form-group">
+      <label>Site Name (Amharic)</label>
+      <input type="text" name="site_name_am" class="form-control amharic"
+             value="{{ settings.get('site_name_am', 'ጽርሐ ጽዮን') }}">
+    </div>
+    <div class="form-group">
+      <label>Default Language</label>
+      <select name="default_lang" class="form-control">
+        <option value="en" {% if settings.get('default_lang') == 'en' %}selected{% endif %}>English</option>
+        <option value="am" {% if settings.get('default_lang') == 'am' %}selected{% endif %}>አማርኛ</option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary">Save Settings</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Student Management – Coming Soon{% endblock %}
+{% block header_module %}🎓 Student Management System{% endblock %}
+
+{% block content %}
+<div class="coming-soon-page">
+  <div class="cs-icon">🎓</div>
+  <h1>Student Management System</h1>
+  <p class="cs-sub">ተማሪ አስተዳደር ሥርዓት</p>
+  <div class="cs-badge">Coming Soon</div>
+  <p class="cs-desc">
+    This module will allow you to register and manage student information,
+    track attendance, and maintain academic records.
+  </p>
+  <p class="cs-desc">
+    It is currently under planning. Once requirements are finalized
+    and the Library System is fully stable, this module will be built.
+  </p>
+  <a href="{{ url_for('core.dashboard') }}" class="btn btn-primary">← Back to Dashboard</a>
+</div>
+{% endblock %}

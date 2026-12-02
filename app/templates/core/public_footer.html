@@ -1,0 +1,38 @@
+<footer class="public-footer">
+  <div class="footer-inner">
+    <div class="footer-col">
+      <h4>
+        <img src="{{ url_for('static', filename='img/logo.svg') }}"
+             alt="logo" style="width:28px;height:28px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:.4rem">
+        ጽርሐ ጽዮን ስ/ት/ቤት
+      </h4>
+      <p>Serving our community through education, culture, and shared resources since 2010.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Quick Links</h4>
+      <ul>
+        <li><a href="{{ url_for('core.index') }}#about">About Us</a></li>
+        <li><a href="{{ url_for('core.index') }}#programs">Programs</a></li>
+        <li><a href="{{ url_for('lms.dashboard') }}">Library</a></li>
+        <li><a href="{{ url_for('core.index') }}#contact">Contact</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Contact</h4>
+      <p>📍 Tsira Tsion, Ethiopia</p>
+      <p>📞 +251 928 531 589</p>
+      <p>📧 getasewamsalu12@gmail.com</p>
+    </div>
+    <div class="footer-col">
+      <h4>System Modules</h4>
+      <ul>
+        <li><a href="{{ url_for('lms.dashboard') }}">📚 Library System</a></li>
+        <li><span class="text-muted">🎓 Student System (Soon)</span></li>
+        <li><span class="text-muted">👩‍🏫 Teacher System (Soon)</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2026 Tsira Tsion Management System · Built for local communities</p>
+  </div>
+</footer>

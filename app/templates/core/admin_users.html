@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('staff_mgmt') }} – Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ t('staff_mgmt') }}</h1>
+    <p class="page-sub amharic" style="font-size:var(--fs-sm)">{{ t('staff_mgmt') }}</p>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-primary" data-modal-open="modal-add-user">+ {{ t('add') }}</button>
+  </div>
+</div>
+
+<div class="it-wrap">
+  <div class="it-toolbar">
+    <span class="it-title">{{ t('staff_mgmt') }}</span>
+    <span class="it-count">{{ users|length }} {{ t('results') }}</span>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="it-table">
+      <thead>
+        <tr>
+          <th>{{ t('username') }}</th>
+          <th>{{ t('display_name') }}</th>
+          <th>Role</th>
+          <th>Lang</th>
+          <th>Active</th>
+          <th>Created</th>
+          <th class="no-sort">{{ t('actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td class="col-code">{{ u['username'] }}</td>
+          <td class="cell-main">{{ u['display_name'] }}</td>
+          <td><span class="spill spill-purple">{{ u['role'] }}</span></td>
+          <td class="col-muted">{{ u['preferred_lang'] }}</td>
+          <td>
+            {% if u['is_active'] %}
+            <span class="spill spill-green">Yes</span>
+            {% else %}
+            <span class="spill spill-red">No</span>
+            {% endif %}
+          </td>
+          <td class="col-muted">{{ u['created_at'][:10] }}</td>
+          <td class="col-action">
+            <button class="btn-sm btn-sm-edit"
+                    onclick="openEditUserModal({{ u|tojson|e }})">
+              {{ t('edit') }}
+            </button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ ADD USER MODAL ════════════════════════════════════ -->
+<div class="modal-backdrop" id="modal-add-user">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h2>👤 {{ t('add') }} User</h2>
+      <button class="modal-close" data-modal-close="modal-add-user">✕</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" action="{{ url_for('core.admin_users_new') }}" id="addUserForm">
+        <div class="form-group">
+          <label>{{ t('username') }} *</label>
+          <input type="text" name="username" class="form-control" required placeholder="john.doe">
+        </div>
+        <div class="form-group">
+          <label>{{ t('display_name') }} *</label>
+          <input type="text" name="display_name" class="form-control" required placeholder="John Doe">
+        </div>
+        <div class="form-group">
+          <label>Role</label>
+          <select name="role" class="form-control">
+            {% for rv, rl in [('librarian','Librarian'),('lms_admin','LMS Admin'),('borrower','Borrower'),('viewer','Viewer'),('admin','Admin')] %}
+            <option value="{{ rv }}">{{ rl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>{{ t('password') }} *</label>
+          <input type="password" name="password" class="form-control" required minlength="6">
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="submit" form="addUserForm" class="btn btn-primary">{{ t('save') }}</button>
+      <button class="btn btn-ghost" data-modal-close="modal-add-user">{{ t('cancel') }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ EDIT USER MODAL ══════════════════════════════════ -->
+<div class="modal-backdrop" id="modal-edit-user">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h2>✏️ Edit User</h2>
+      <button class="modal-close" data-modal-close="modal-edit-user">✕</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" id="editUserForm" action="">
+        <div class="form-group">
+          <label>{{ t('username') }}</label>
+          <input type="text" id="eu_username" class="form-control" disabled>
+        </div>
+        <div class="form-group">
+          <label>{{ t('display_name') }} *</label>
+          <input type="text" name="display_name" id="eu_display_name" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label>Role</label>
+          <select name="role" id="eu_role" class="form-control">
+            {% for rv, rl in [('librarian','Librarian'),('lms_admin','LMS Admin'),('borrower','Borrower'),('viewer','Viewer'),('admin','Admin')] %}
+            <option value="{{ rv }}">{{ rl }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>New {{ t('password') }} <small>(leave blank to keep)</small></label>
+          <input type="password" name="new_password" class="form-control" minlength="6">
+        </div>
+        <div class="form-group">
+          <label class="checkbox-label" style="text-transform:none;letter-spacing:0;font-weight:normal">
+            <input type="checkbox" name="is_active" id="eu_active" value="1"> Account is active
+          </label>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="submit" form="editUserForm" class="btn btn-primary">{{ t('save') }}</button>
+      <button class="btn btn-ghost" data-modal-close="modal-edit-user">{{ t('cancel') }}</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openEditUserModal(u) {
+  document.getElementById('editUserForm').action = '/admin/users/' + u.id + '/edit';
+  document.getElementById('eu_username').value     = u.username;
+  document.getElementById('eu_display_name').value = u.display_name;
+  document.getElementById('eu_role').value          = u.role;
+  document.getElementById('eu_active').checked      = !!u.is_active;
+  openModal('modal-edit-user');
+}
+</script>
+{% endblock %}

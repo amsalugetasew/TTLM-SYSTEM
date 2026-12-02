@@ -1,0 +1,215 @@
+{% extends 'base.html' %}
+{% block title %}LMS Settings{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Library Settings</h1>
+  <nav class="breadcrumb">
+    <a href="{{ url_for('lms.dashboard') }}">Library</a> › Settings
+  </nav>
+</div>
+
+<div class="settings-grid">
+
+  <!-- ── Loan Rules ──────────────────────────────────────────── -->
+  <div class="form-card">
+    <h3>Loan Rules</h3>
+    <form method="POST">
+      <div class="form-group">
+        <label>Loan Period (days)</label>
+        <input type="number" name="loan_period_days" class="form-control"
+               value="{{ s.get('loan_period_days', '14') }}" min="1" max="365">
+      </div>
+      <div class="form-group">
+        <label>Maximum Active Loans per Member</label>
+        <input type="number" name="max_active_loans" class="form-control"
+               value="{{ s.get('max_active_loans', '3') }}" min="1" max="20">
+      </div>
+      <div class="form-group">
+        <label>Due-Soon Warning (days before due)</label>
+        <input type="number" name="due_soon_days" class="form-control"
+               value="{{ s.get('due_soon_days', '2') }}" min="0" max="30">
+      </div>
+      <div class="form-group">
+        <label>Library Name (English)</label>
+        <input type="text" name="library_name_en" class="form-control"
+               value="{{ s.get('library_name_en', '') }}">
+      </div>
+      <div class="form-group">
+        <label>Library Name (Amharic)</label>
+        <input type="text" name="library_name_am" class="form-control amharic"
+               value="{{ s.get('library_name_am', '') }}">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Book Code Prefix</label>
+          <input type="text" name="book_prefix" class="form-control"
+                 value="{{ s.get('book_prefix', 'B') }}" maxlength="5">
+        </div>
+        <div class="form-group">
+          <label>Member Code Prefix</label>
+          <input type="text" name="member_prefix" class="form-control"
+                 value="{{ s.get('member_prefix', 'M') }}" maxlength="5">
+        </div>
+        <div class="form-group">
+          <label>Loan Code Prefix</label>
+          <input type="text" name="loan_prefix" class="form-control"
+                 value="{{ s.get('loan_prefix', 'L') }}" maxlength="5">
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Save Settings</button>
+    </form>
+  </div>
+
+  <!-- ── Book Categories ────────────────────────────────────── -->
+  <div class="form-card">
+    <h3>Book Categories</h3>
+
+    <table class="lms-table editable-list-table">
+      <thead>
+        <tr>
+          <th>Name (EN)</th>
+          <th>Name (AM)</th>
+          <th>Books</th>
+          <th style="width:90px">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in cats %}
+        <tr id="cat-row-{{ c['id'] }}">
+          <!-- View mode -->
+          <td class="view-mode">{{ c['name_en'] }}</td>
+          <td class="view-mode amharic">{{ c['name_am'] or '—' }}</td>
+          <td class="view-mode">
+            <span class="count-chip">{{ c['book_count'] }}</span>
+          </td>
+          <td class="view-mode td-actions">
+            <button type="button" class="btn-sm btn-sm-edit"
+                    onclick="startEdit('cat', {{ c['id'] }})">Edit</button>
+            <form method="POST"
+                  action="{{ url_for('lms.delete_category', cid=c['id']) }}"
+                  style="display:inline"
+                  onsubmit="return confirmDelete('category', '{{ c['name_en'] }}', {{ c['book_count'] }})">
+              <button type="submit" class="btn-sm btn-sm-delete">Delete</button>
+            </form>
+          </td>
+
+          <!-- Edit mode (hidden by default) -->
+          <td class="edit-mode" style="display:none" colspan="3">
+            <form method="POST"
+                  action="{{ url_for('lms.edit_category', cid=c['id']) }}"
+                  class="inline-edit-form">
+              <input type="text" name="name_en" class="form-control"
+                     value="{{ c['name_en'] }}" placeholder="Name (EN)" required>
+              <input type="text" name="name_am" class="form-control amharic"
+                     value="{{ c['name_am'] }}" placeholder="ስም (AM)">
+              <button type="submit" class="btn btn-primary btn-xs">Save</button>
+              <button type="button" class="btn btn-ghost btn-xs"
+                      onclick="cancelEdit('cat', {{ c['id'] }})">Cancel</button>
+            </form>
+          </td>
+          <td class="edit-mode" style="display:none"></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <!-- Add new category -->
+    <div class="add-row-section">
+      <p class="add-row-label">Add new category</p>
+      <form method="POST" action="{{ url_for('lms.add_category') }}" class="inline-add-form">
+        <input type="text" name="name_en" class="form-control" placeholder="Name (EN)" required>
+        <input type="text" name="name_am" class="form-control amharic" placeholder="ስም (AM)">
+        <button type="submit" class="btn btn-outline">+ Add</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── Shelves / Locations ────────────────────────────────── -->
+  <div class="form-card">
+    <h3>Shelves / Locations</h3>
+
+    <table class="lms-table editable-list-table">
+      <thead>
+        <tr>
+          <th>Name (EN)</th>
+          <th>Name (AM)</th>
+          <th>Books</th>
+          <th style="width:90px">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for sh in shelves %}
+        <tr id="shelf-row-{{ sh['id'] }}">
+          <!-- View mode -->
+          <td class="view-mode">{{ sh['name_en'] }}</td>
+          <td class="view-mode amharic">{{ sh['name_am'] or '—' }}</td>
+          <td class="view-mode">
+            <span class="count-chip">{{ sh['book_count'] }}</span>
+          </td>
+          <td class="view-mode td-actions">
+            <button type="button" class="btn-sm btn-sm-edit"
+                    onclick="startEdit('shelf', {{ sh['id'] }})">Edit</button>
+            <form method="POST"
+                  action="{{ url_for('lms.delete_shelf', sid=sh['id']) }}"
+                  style="display:inline"
+                  onsubmit="return confirmDelete('shelf', '{{ sh['name_en'] }}', {{ sh['book_count'] }})">
+              <button type="submit" class="btn-sm btn-sm-delete">Delete</button>
+            </form>
+          </td>
+
+          <!-- Edit mode -->
+          <td class="edit-mode" style="display:none" colspan="3">
+            <form method="POST"
+                  action="{{ url_for('lms.edit_shelf', sid=sh['id']) }}"
+                  class="inline-edit-form">
+              <input type="text" name="name_en" class="form-control"
+                     value="{{ sh['name_en'] }}" placeholder="Name (EN)" required>
+              <input type="text" name="name_am" class="form-control amharic"
+                     value="{{ sh['name_am'] }}" placeholder="ስም (AM)">
+              <button type="submit" class="btn btn-primary btn-xs">Save</button>
+              <button type="button" class="btn btn-ghost btn-xs"
+                      onclick="cancelEdit('shelf', {{ sh['id'] }})">Cancel</button>
+            </form>
+          </td>
+          <td class="edit-mode" style="display:none"></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="add-row-section">
+      <p class="add-row-label">Add new shelf</p>
+      <form method="POST" action="{{ url_for('lms.add_shelf') }}" class="inline-add-form">
+        <input type="text" name="name_en" class="form-control" placeholder="Name (EN)" required>
+        <input type="text" name="name_am" class="form-control amharic" placeholder="ስም (AM)">
+        <button type="submit" class="btn btn-outline">+ Add</button>
+      </form>
+    </div>
+  </div>
+
+</div><!-- /.settings-grid -->
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function startEdit(type, id) {
+  const row = document.getElementById(`${type}-row-${id}`);
+  row.querySelectorAll('.view-mode').forEach(el => el.style.display = 'none');
+  row.querySelectorAll('.edit-mode').forEach(el => el.style.display = '');
+  row.querySelector('.inline-edit-form input').focus();
+}
+function cancelEdit(type, id) {
+  const row = document.getElementById(`${type}-row-${id}`);
+  row.querySelectorAll('.view-mode').forEach(el => el.style.display = '');
+  row.querySelectorAll('.edit-mode').forEach(el => el.style.display = 'none');
+}
+function confirmDelete(type, name, bookCount) {
+  if (bookCount > 0) {
+    alert(`Cannot delete "${name}" — ${bookCount} book(s) are assigned to it. Reassign them first.`);
+    return false;
+  }
+  return confirm(`Delete ${type} "${name}"? This cannot be undone.`);
+}
+</script>
+{% endblock %}

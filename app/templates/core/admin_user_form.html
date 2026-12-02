@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Edit' if action == 'edit' else 'New' }} User – Admin{% endblock %}
+{% block header_module %}⚙ Admin – {{ 'Edit' if action == 'edit' else 'New' }} User{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{% if action == 'edit' %}Edit User{% else %}Create User{% endif %}</h1>
+  <nav class="breadcrumb">
+    <a href="{{ url_for('core.dashboard') }}">Dashboard</a> ›
+    <a href="{{ url_for('core.admin_users') }}">Users</a> ›
+    {% if action == 'edit' %}Edit{% else %}New{% endif %}
+  </nav>
+</div>
+
+<div class="form-card max-500">
+  <form method="POST">
+    {% if action == 'new' %}
+    <div class="form-group">
+      <label for="username">Username *</label>
+      <input type="text" id="username" name="username" class="form-control" required>
+    </div>
+    {% else %}
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" class="form-control" value="{{ user['username'] }}" disabled>
+    </div>
+    {% endif %}
+
+    <div class="form-group">
+      <label for="display_name">Display Name *</label>
+      <input type="text" id="display_name" name="display_name" class="form-control"
+             value="{{ user['display_name'] if user else '' }}" required>
+    </div>
+
+    <div class="form-group">
+      <label for="role">Role *</label>
+      <select id="role" name="role" class="form-control">
+        {% for r in ['admin','lms_admin','librarian','viewer','borrower'] %}
+        <option value="{{ r }}" {% if user and user['role'] == r %}selected{% elif not user and r == 'librarian' %}selected{% endif %}>
+          {{ r.replace('_',' ').title() }}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    {% if action == 'new' %}
+    <div class="form-group">
+      <label for="password">Password *</label>
+      <input type="password" id="password" name="password" class="form-control" required minlength="6">
+    </div>
+    {% else %}
+    <div class="form-group">
+      <label for="new_password">New Password <small>(leave blank to keep current)</small></label>
+      <input type="password" id="new_password" name="new_password" class="form-control" minlength="6">
+    </div>
+    <div class="form-group">
+      <label class="checkbox-label">
+        <input type="checkbox" name="is_active" value="1"
+               {% if user and user['is_active'] %}checked{% endif %}>
+        Account is active
+      </label>
+    </div>
+    {% endif %}
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">
+        {% if action == 'edit' %}Save Changes{% else %}Create User{% endif %}
+      </button>
+      <a href="{{ url_for('core.admin_users') }}" class="btn btn-ghost">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

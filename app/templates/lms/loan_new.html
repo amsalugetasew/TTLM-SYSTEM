@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('issue_book_title') }} – {{ t('library') }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ t('issue_book_title') }}</h1>
+  <p class="page-sub amharic">{{ t('issue_book_title') }}</p>
+  <nav class="breadcrumb"><a href="{{ url_for('lms.dashboard') }}">{{ t('dashboard') }}</a> › {{ t('issue_book_title') }}</nav>
+</div>
+
+<div class="form-card max-700">
+  <form method="POST" id="loanForm">
+
+    <!-- Step 1: Member -->
+    <div class="issue-step">
+      <div class="step-label">
+        <span class="step-num">1</span>
+        {{ t('select_member') }}
+        <span class="amharic" style="font-size:.85em;font-weight:400;margin-left:.3rem">— {{ t('select_member') }}</span>
+      </div>
+      <div class="form-group">
+        <label>{{ t('search_member_ph') }}</label>
+        <div class="search-field-wrap">
+          <input type="text" id="member_search" class="form-control"
+                 placeholder="{{ t('search_member_ph') }}" autocomplete="off"
+                 value="{{ prefill_member }}">
+          <div id="memberResults" class="autocomplete-list"></div>
+        </div>
+        <input type="hidden" id="member_id" name="member_id" value="{{ prefill_member }}" required>
+        <div id="member_selected" class="selected-info"></div>
+      </div>
+    </div>
+
+    <!-- Step 2: Book -->
+    <div class="issue-step">
+      <div class="step-label">
+        <span class="step-num">2</span>
+        {{ t('select_book') }}
+        <span class="amharic" style="font-size:.85em;font-weight:400;margin-left:.3rem">— {{ t('select_book') }}</span>
+      </div>
+      <div class="form-group">
+        <label>{{ t('search_book_ph') }}</label>
+        <div class="search-field-wrap">
+          <input type="text" id="book_search" class="form-control"
+                 placeholder="{{ t('search_book_ph') }}" autocomplete="off"
+                 value="{{ prefill_book }}">
+          <div id="bookResults" class="autocomplete-list"></div>
+        </div>
+        <input type="hidden" id="book_id" name="book_id" value="{{ prefill_book }}" required>
+        <div id="book_selected" class="selected-info"></div>
+      </div>
+    </div>
+
+    <!-- Step 3: Due date -->
+    <div class="issue-step">
+      <div class="step-label">
+        <span class="step-num">3</span>
+        {{ t('confirm_issue') }}
+        <span class="amharic" style="font-size:.85em;font-weight:400;margin-left:.3rem">— {{ t('confirm_issue') }}</span>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>{{ t('due_at') }}</label>
+          <input type="date" name="due_date" class="form-control"
+                 value="{{ suggested_due }}" min="{{ suggested_due }}" required>
+        </div>
+        <div class="form-group flex-2">
+          <label>{{ t('issue_note') }} <span class="text-muted">({{ t('optional') }})</span></label>
+          <input type="text" name="issue_note" class="form-control"
+                 placeholder="ማስታወሻ…">
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary btn-lg" id="confirmBtn">
+        {{ t('confirm_issue_btn') }}
+      </button>
+      <a href="{{ url_for('lms.loans_active') }}" class="btn btn-ghost">{{ t('cancel') }}</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+setupAutocomplete(
+  'member_search', 'memberResults', 'member_id', 'member_selected',
+  '/lms/api/search-member',
+  r => r.member_code,
+  r => `<strong>${r.full_name_en}</strong> <code>${r.member_code}</code>`
+);
+setupAutocomplete(
+  'book_search', 'bookResults', 'book_id', 'book_selected',
+  '/lms/api/search-book',
+  r => r.book_code,
+  r => `<strong>${r.title_en}</strong> <code>${r.book_code}</code> ${r.available ? '<span class="spill spill-green">ያለ</span>' : '<span class="spill spill-red">ተዋሷል</span>'}`
+);
+</script>
+{% endblock %}

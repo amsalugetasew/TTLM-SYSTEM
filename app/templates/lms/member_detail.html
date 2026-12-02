@@ -1,0 +1,203 @@
+{% extends 'base.html' %}
+{% block title %}{{ member['full_name_en'] }} – {{ t('library') }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ member['full_name_en'] }}</h1>
+    {% if member['full_name_am'] %}<p class="amharic sub-title">{{ member['full_name_am'] }}</p>{% endif %}
+    <nav class="breadcrumb">
+      <a href="{{ url_for('lms.dashboard') }}">{{ t('library') }}</a> ›
+      <a href="{{ url_for('lms.members') }}">{{ t('members_list') }}</a> ›
+      {{ member['member_code'] }}
+    </nav>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-primary" data-modal-open="modal-edit-member">✏️ {{ t('edit') }}</button>
+    {% if member['member_status'] == 'active' %}
+    <button class="btn btn-outline" data-modal-open="modal-issue-book">📤 {{ t('issue_book_title') }}</button>
+    {% endif %}
+  </div>
+</div>
+
+<div class="detail-grid">
+
+  <!-- Left: member info -->
+  <div class="detail-card">
+    <table class="detail-table">
+      <tr><th>{{ t('member_code') }}</th><td><code>{{ member['member_code'] }}</code></td></tr>
+      <tr><th>{{ t('phone') }}</th><td>{{ member['phone'] or '—' }}</td></tr>
+      <tr><th>{{ t('address') }}</th><td>{{ member['community_or_address'] or '—' }}</td></tr>
+      <tr><th>{{ t('joined_on') }}</th><td>{{ member['joined_on'][:10] }}</td></tr>
+      <tr>
+        <th>{{ t('member_status') }}</th>
+        <td>
+          {% set sc = {'active':'green','suspended':'yellow','inactive':'gray'} %}
+          <span class="spill spill-{{ sc.get(member['member_status'],'gray') }}">
+            {{ member['member_status'] }}
+          </span>
+        </td>
+      </tr>
+      {% if member['notes'] %}<tr><th>{{ t('note') }}</th><td>{{ member['notes'] }}</td></tr>{% endif %}
+      {% if linked_user %}
+      <tr><th>{{ t('account_info') }}</th>
+          <td><code>{{ linked_user['username'] }}</code>
+          <span class="spill spill-purple" style="margin-left:.4rem">{{ linked_user['role'] }}</span></td>
+      </tr>
+      {% endif %}
+    </table>
+
+    {% if open_loans %}
+    <div class="open-loans-box">
+      <h4>📤 {{ t('active_loans_member') }} ({{ open_loans|length }})</h4>
+      {% for l in open_loans %}
+      <div class="mini-loan-row {% if l['due_at'][:10] < today %}overdue{% endif %}">
+        <span class="book-code-pill">{{ l['book_code'] }}</span>
+        <span style="flex:1;font-size:var(--fs-xs)">{{ l['title_en'][:30] }}</span>
+        <span class="spill {% if l['due_at'][:10] < today %}spill-red{% else %}spill-blue{% endif %}">
+          {{ l['due_at'][:10] }}
+        </span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right: loan history -->
+  <div class="detail-card">
+    <div class="it-toolbar" style="background:transparent;border:none;padding:0 0 .6rem 0">
+      <span class="it-title" style="font-size:var(--fs-md)">{{ t('borrow_history') }} ({{ loans|length }})</span>
+    </div>
+    {% if loans %}
+    <div style="overflow-x:auto">
+      <table class="it-table">
+        <thead>
+          <tr>
+            <th>{{ t('loan_code') }}</th>
+            <th>{{ t('book_code') }}</th>
+            <th>{{ t('borrowed_at') }}</th>
+            <th>{{ t('returned_at') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for l in loans %}
+          <tr class="{% if not l['returned_at'] %}row-open{% endif %}">
+            <td class="col-code">{{ l['loan_code'] }}</td>
+            <td>
+              <div class="cell-main col-code">{{ l['book_code'] }}</div>
+              <div class="cell-sub">{{ l['title_en'][:30] }}</div>
+            </td>
+            <td class="col-muted">{{ l['borrowed_at'][:10] }}</td>
+            <td>
+              {% if l['returned_at'] %}
+              {{ l['returned_at'][:10] }}
+              {% else %}
+              <span class="spill spill-blue">{{ t('open_loan') }}</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="it-empty">{{ t('no_results') }}</div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- ══ MODAL: Edit Member ══════════════════════════════════════ -->
+<div class="modal-backdrop" id="modal-edit-member">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2>✏️ {{ t('edit_member') }}</h2>
+      <button class="modal-close" data-modal-close="modal-edit-member">✕</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" action="{{ url_for('lms.members_edit', mid=member['id']) }}"
+            id="editMemberForm">
+        {% include 'lms/_member_form_fields.html' with context %}
+
+        {% if linked_user %}
+        <div class="account-info-box" style="margin-top:.8rem">
+          <h4>🔐 {{ t('account_info') }}</h4>
+          <p style="font-size:var(--fs-xs);color:var(--text-muted);margin-bottom:.6rem">
+            {{ t('username') }}: <code>{{ linked_user['username'] }}</code> &nbsp;
+            <span class="spill spill-purple">{{ linked_user['role'] }}</span>
+          </p>
+          <div class="form-group">
+            <label>{{ t('change_role') }}</label>
+            <select name="user_role" class="form-control">
+              <option value="">— {{ t('none') }} —</option>
+              {% for rv, rl in [('borrower','Borrower / ተዋሽ'),('librarian','Librarian / አምዛኝ'),('lms_admin','LMS Admin'),('admin','Platform Admin')] %}
+              <option value="{{ rv }}" {% if linked_user['role'] == rv %}selected{% endif %}>{{ rl }}</option>
+              {% endfor %}
+            </select>
+            <small>{{ t('role_note') }}</small>
+          </div>
+        </div>
+        {% endif %}
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="submit" form="editMemberForm" class="btn btn-primary">{{ t('save') }}</button>
+      <button class="btn btn-ghost" data-modal-close="modal-edit-member">{{ t('cancel') }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: Issue Book ═══════════════════════════════════════ -->
+<div class="modal-backdrop" id="modal-issue-book">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📤 {{ t('issue_book_title') }}</h2>
+      <button class="modal-close" data-modal-close="modal-issue-book">✕</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" action="{{ url_for('lms.loans_new') }}" id="issueForm">
+        <input type="hidden" name="member_id" value="{{ member['member_code'] }}">
+        <div class="alert alert-info" style="margin-bottom:.8rem;font-size:var(--fs-xs)">
+          {{ t('borrower') }}: <strong>{{ member['full_name_en'] }}</strong>
+          <code style="margin-left:.4rem">{{ member['member_code'] }}</code>
+        </div>
+        <div class="issue-step">
+          <div class="step-label"><span class="step-num">1</span> {{ t('select_book') }}</div>
+          <div class="search-field-wrap">
+            <input type="text" id="detail_book_search" class="form-control"
+                   placeholder="{{ t('search_book_ph') }}" autocomplete="off">
+            <div id="detailBookResults" class="autocomplete-list"></div>
+          </div>
+          <input type="hidden" id="detail_book_id" name="book_id" required>
+          <div id="detail_book_sel" class="selected-info"></div>
+        </div>
+        <div class="form-row" style="margin-top:.8rem">
+          <div class="form-group">
+            <label>{{ t('due_at') }}</label>
+            <input type="date" name="due_date" class="form-control"
+                   value="{{ suggested_due }}" required>
+          </div>
+          <div class="form-group flex-2">
+            <label>{{ t('issue_note') }} <span class="text-muted">({{ t('optional') }})</span></label>
+            <input type="text" name="issue_note" class="form-control" placeholder="ማስታወሻ…">
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="submit" form="issueForm" class="btn btn-primary">{{ t('confirm_issue_btn') }}</button>
+      <button class="btn btn-ghost" data-modal-close="modal-issue-book">{{ t('cancel') }}</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const today = "{{ today }}";
+setupAutocomplete('detail_book_search','detailBookResults','detail_book_id','detail_book_sel',
+  '/lms/api/search-book', r => r.book_code,
+  r => `<strong>${r.title_en}</strong> <code>${r.book_code}</code>`);
+</script>
+{% endblock %}

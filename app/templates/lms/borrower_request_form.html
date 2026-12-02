@@ -1,0 +1,222 @@
+{% extends 'base.html' %}
+{% block title %}Request Book – {{ book['title_en'] }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Request to Borrow</h1>
+  <nav class="breadcrumb">
+    <a href="{{ url_for('lms.borrower_portal') }}">My Library</a> › Request Book
+  </nav>
+</div>
+
+<!-- Book detail card -->
+<div class="req-layout">
+
+  <div class="req-book-card panel-card">
+    <div class="panel-card-head">
+      <h3>📖 Book Details</h3>
+      {% if book['available'] %}
+      <span class="avail-badge avail-yes">Available Now</span>
+      {% else %}
+      <span class="avail-badge avail-no">Currently On Loan</span>
+      {% endif %}
+    </div>
+
+    <div class="book-detail-body">
+      <div class="book-cover-placeholder">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--brand)"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      </div>
+      <div class="book-meta-block">
+        <h2 class="book-main-title">{{ book['title_en'] }}</h2>
+        {% if book['title_am'] %}
+        <p class="book-title-am amharic">{{ book['title_am'] }}</p>
+        {% endif %}
+        <table class="detail-table" style="margin-top:.8rem">
+          <tr><th>Author</th>    <td>{{ book['author'] or '—' }}</td></tr>
+          <tr><th>Code</th>      <td><span class="book-code-pill">{{ book['book_code'] }}</span></td></tr>
+          <tr><th>Category</th>  <td>{{ book['cat_name'] or '—' }}</td></tr>
+          <tr><th>Language</th>  <td>{{ book['language'] }}</td></tr>
+          <tr><th>Shelf</th>     <td>{{ book['shelf_name'] or '—' }}</td></tr>
+          {% if book['publisher'] %}
+          <tr><th>Publisher</th> <td>{{ book['publisher'] }}</td></tr>
+          {% endif %}
+          {% if book['publication_year'] %}
+          <tr><th>Year</th>      <td>{{ book['publication_year'] }}</td></tr>
+          {% endif %}
+        </table>
+
+        {% if not book['available'] %}
+        <div class="queue-info-box">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          This book is currently on loan.
+          {% if book['queue_len'] > 0 %}
+          There {{ 'is' if book['queue_len'] == 1 else 'are' }}
+          <strong>{{ book['queue_len'] }}</strong> person{{ 's' if book['queue_len'] != 1 else '' }} ahead of you in the queue.
+          {% else %}
+          You would be first in the queue.
+          {% endif %}
+          A librarian will process your request when the book becomes available.
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Request form -->
+  <div class="req-form-card panel-card">
+    <div class="panel-card-head">
+      <h3>✏️ Your Request</h3>
+    </div>
+    <div style="padding:1.2rem">
+
+      {% if not member %}
+      <div class="alert alert-warning">
+        Your account is not linked to a library member record.
+        Please visit the library desk to get linked before making requests.
+      </div>
+
+      {% elif existing %}
+      <div class="alert alert-info">
+        You already have a <strong>{{ existing['status'] }}</strong> request for this book.
+        <br>Request code: <code>{{ existing['request_code'] }}</code>
+      </div>
+      <div class="req-existing-actions">
+        {% if existing['status'] == 'pending' %}
+        <form method="POST"
+              action="{{ url_for('lms.borrower_cancel_request', req_id=existing['id']) }}"
+              onsubmit="return confirm('Cancel your request for this book?')">
+          <button class="btn btn-ghost">Cancel My Request</button>
+        </form>
+        {% endif %}
+        <a href="{{ url_for('lms.borrower_portal') }}" class="btn btn-primary">Back to My Library</a>
+      </div>
+
+      {% else %}
+      <!-- Member info summary -->
+      <div class="requester-summary">
+        <div class="rs-avatar">{{ member['full_name_en'][0].upper() }}</div>
+        <div>
+          <div class="rs-name">{{ member['full_name_en'] }}</div>
+          {% if member['full_name_am'] %}
+          <div class="rs-name-am amharic">{{ member['full_name_am'] }}</div>
+          {% endif %}
+          <div class="rs-code">Member: <code>{{ member['member_code'] }}</code></div>
+        </div>
+        <span class="badge badge-green" style="margin-left:auto">{{ member['member_status'] }}</span>
+      </div>
+
+      <form method="POST"
+            action="{{ url_for('lms.borrower_request', book_id=book['id']) }}"
+            class="request-form">
+
+        <div class="form-group" style="margin-top:1rem">
+          <label for="request_note">Note to librarian <small>(optional)</small></label>
+          <textarea id="request_note" name="request_note" class="form-control" rows="3"
+                    placeholder="e.g. I need this for research, please reserve it for me…"></textarea>
+        </div>
+
+        <div class="req-submit-row">
+          {% if book['available'] %}
+          <button type="submit" class="btn btn-primary btn-lg">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Submit Borrow Request
+          </button>
+          {% else %}
+          <button type="submit" class="btn btn-outline btn-lg">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+            Join Queue {% if book['queue_len'] > 0 %}(Position #{{ book['queue_len'] + 1 }}){% else %}(First in line){% endif %}
+          </button>
+          {% endif %}
+          <a href="{{ url_for('lms.borrower_portal') }}" class="btn btn-ghost">Cancel</a>
+        </div>
+      </form>
+      {% endif %}
+
+    </div>
+  </div>
+
+</div><!-- /.req-layout -->
+
+<style>
+.req-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+.req-book-card, .req-form-card { margin-bottom: 0; }
+.book-detail-body {
+  display: flex;
+  gap: 1.2rem;
+  padding: 1.2rem;
+  align-items: flex-start;
+}
+.book-cover-placeholder {
+  width: 80px; height: 100px;
+  background: var(--brand-light);
+  border-radius: var(--radius);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.book-meta-block { flex: 1; }
+.book-main-title { font-size: 1.1rem; font-weight: 700; margin-bottom: .2rem; }
+.book-title-am { font-size: .9rem; color: var(--text-muted); margin-bottom: .4rem; }
+
+.queue-info-box {
+  margin-top: 1rem;
+  padding: .75rem 1rem;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: var(--radius);
+  font-size: .84rem;
+  color: #92400e;
+  display: flex;
+  gap: .5rem;
+  align-items: flex-start;
+}
+
+.avail-badge { font-size:.72rem;font-weight:700;padding:.2rem .65rem;border-radius:20px; }
+.avail-yes { background:#dcfce7;color:#166534; }
+.avail-no  { background:#fee2e2;color:#991b1b; }
+
+.requester-summary {
+  display: flex;
+  align-items: center;
+  gap: .9rem;
+  padding: .9rem 1rem;
+  background: var(--bg);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+.rs-avatar {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: var(--brand);
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.rs-name { font-weight: 600; font-size: .95rem; }
+.rs-name-am { font-size: .8rem; color: var(--text-muted); }
+.rs-code { font-size: .78rem; color: var(--text-muted); margin-top: .2rem; }
+
+.req-submit-row {
+  display: flex;
+  gap: .6rem;
+  margin-top: 1.2rem;
+  flex-wrap: wrap;
+}
+.req-existing-actions {
+  display: flex;
+  gap: .6rem;
+  margin-top: 1rem;
+}
+
+@media (max-width: 768px) {
+  .req-layout { grid-template-columns: 1fr; }
+  .book-detail-body { flex-direction: column; }
+}
+</style>
+{% endblock %}

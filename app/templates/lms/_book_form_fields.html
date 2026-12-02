@@ -1,0 +1,137 @@
+{# Shared book form fields — works with sqlite3.Row, dict, or None #}
+{# All values accessed via book['key'] which works for both Row and dict #}
+
+<!-- Book code row (new) -->
+<div class="book-code-new" {% if book %}style="display:none"{% endif %}>
+  <div class="form-row">
+    <div class="form-group">
+      <label>{{ t('book_code') }} <span class="text-muted">({{ t('required') }})</span></label>
+      <input type="text" name="book_code" class="form-control"
+             value="{{ next_code or '' }}" placeholder="{{ next_code or 'B00001' }}">
+      <small>{{ t('auto_gen') }}</small>
+    </div>
+    <div class="form-group">
+      <label>{{ t('language') }}</label>
+      <select name="language" class="form-control">
+        <option value="en"    {% if not book or book['language'] == 'en'    %}selected{% endif %}>{{ t('lang_en') }}</option>
+        <option value="am"    {% if book and book['language'] == 'am'       %}selected{% endif %}>{{ t('lang_am') }}</option>
+        <option value="other" {% if book and book['language'] == 'other'    %}selected{% endif %}>{{ t('lang_other') }}</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- Book code row (edit — code shown as static, language still editable) -->
+<div class="book-code-edit" {% if not book %}style="display:none"{% endif %}>
+  <div class="form-row">
+    <div class="form-group">
+      <label>{{ t('book_code') }}</label>
+      <div class="form-control" style="background:var(--bg);color:var(--text-muted)">
+        <span>{{ book['book_code'] if book else '' }}</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>{{ t('language') }}</label>
+      <select name="language" class="form-control">
+        <option value="en"    {% if not book or book['language'] == 'en'    %}selected{% endif %}>{{ t('lang_en') }}</option>
+        <option value="am"    {% if book and book['language'] == 'am'       %}selected{% endif %}>{{ t('lang_am') }}</option>
+        <option value="other" {% if book and book['language'] == 'other'    %}selected{% endif %}>{{ t('lang_other') }}</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="form-row">
+  <div class="form-group flex-2">
+    <label>{{ t('title_en') }} <span class="text-muted">({{ t('required') }})</span></label>
+    <input type="text" name="title_en" class="form-control"
+           value="{{ book['title_en'] if book else '' }}"
+           required placeholder="Book title in English">
+  </div>
+  <div class="form-group flex-2">
+    <label class="amharic">{{ t('title_am') }}</label>
+    <input type="text" name="title_am" class="form-control amharic"
+           value="{{ (book['title_am'] or '') if book else '' }}"
+           placeholder="ርዕስ">
+  </div>
+</div>
+
+<div class="form-row">
+  <div class="form-group flex-2">
+    <label>{{ t('author') }}</label>
+    <input type="text" name="author" class="form-control"
+           value="{{ (book['author'] or '') if book else '' }}"
+           placeholder="Author name / ደራሲ ስም">
+  </div>
+  <div class="form-group">
+    <label>{{ t('isbn') }}</label>
+    <input type="text" name="isbn" class="form-control"
+           value="{{ (book['isbn'] or '') if book else '' }}"
+           placeholder="978-…">
+  </div>
+</div>
+
+<div class="form-row">
+  <div class="form-group">
+    <label>{{ t('category') }}</label>
+    <select name="category_id" class="form-control">
+      <option value="">— {{ t('all_categories') }} —</option>
+      {% for c in cats %}
+      <option value="{{ c['id'] }}"
+              {% if book and book['category_id'] == c['id'] %}selected{% endif %}>
+        {{ c['name_en'] }}{% if c['name_am'] %} / {{ c['name_am'] }}{% endif %}
+      </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label>{{ t('shelf') }}</label>
+    <select name="shelf_id" class="form-control">
+      <option value="">— {{ t('all_shelves') }} —</option>
+      {% for s in shelves %}
+      <option value="{{ s['id'] }}"
+              {% if book and book['shelf_id'] == s['id'] %}selected{% endif %}>
+        {{ s['name_en'] }}{% if s['name_am'] %} / {{ s['name_am'] }}{% endif %}
+      </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group">
+    <label>{{ t('copy_status') }}</label>
+    <select name="copy_status" class="form-control">
+      {% set cur_status = book['copy_status'] if book else 'active' %}
+      {% for sv, sk in [('active','status_active'),('lost','status_lost'),
+                        ('damaged','status_damaged'),('under_repair','status_repair'),
+                        ('withdrawn','status_withdrawn')] %}
+      <option value="{{ sv }}" {% if cur_status == sv %}selected{% endif %}>
+        {{ t(sk) }}
+      </option>
+      {% endfor %}
+    </select>
+  </div>
+</div>
+
+<div class="form-row">
+  <div class="form-group">
+    <label>{{ t('publisher') }}</label>
+    <input type="text" name="publisher" class="form-control"
+           value="{{ (book['publisher'] or '') if book else '' }}"
+           placeholder="Publisher name">
+  </div>
+  <div class="form-group">
+    <label>{{ t('pub_year') }}</label>
+    <input type="number" name="publication_year" class="form-control"
+           value="{{ book['publication_year'] if book and book['publication_year'] else '' }}"
+           min="1900" max="2099" placeholder="2024">
+  </div>
+</div>
+
+<div class="form-group">
+  <label>{{ t('book_notes') }}
+    <span class="text-muted amharic" style="font-weight:normal;text-transform:none;letter-spacing:0">
+      ({{ t('optional') }})
+    </span>
+  </label>
+  <textarea name="notes" class="form-control" rows="2"
+            placeholder="Any notes about this copy…">{{ (book['notes'] or '') if book else '' }}</textarea>
+</div>

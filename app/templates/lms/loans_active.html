@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('active_loans') }} – {{ t('library') }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ t('active_loans') }}</h1>
+    <p class="page-sub amharic" style="font-size:var(--fs-sm)">{{ t('active_loans') }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('lms.loans_new') }}" class="btn btn-primary">+ {{ t('issue_book_title') }}</a>
+  </div>
+</div>
+
+<form class="filter-bar" method="GET">
+  <input type="text" name="q" value="{{ q }}" class="form-control search-input"
+         placeholder="ብድር ቁጥር፣ መጽሐፍ፣ አባል ፈልግ…">
+  <button type="submit" class="btn btn-primary">{{ t('search') }}</button>
+  <a href="{{ url_for('lms.loans_active') }}" class="btn btn-ghost">{{ t('clear') }}</a>
+</form>
+
+<div class="it-wrap">
+  <div class="it-toolbar">
+    <span class="it-title">{{ t('active_loans') }}</span>
+    <span class="it-count">{{ total }} {{ t('results') }}</span>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="it-table">
+      <thead>
+        <tr>
+          <th>{{ t('loan_code') }}</th>
+          <th>{{ t('book_code') }} / ርዕስ</th>
+          <th>{{ t('member_code') }} / ስም</th>
+          <th>{{ t('borrowed_at') }}</th>
+          <th>{{ t('due_at') }}</th>
+          <th>{{ t('status') }}</th>
+          <th class="no-sort">{{ t('actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in loans %}
+        <tr class="{% if l['is_overdue'] %}row-overdue{% endif %}">
+          <td class="col-code">{{ l['loan_code'] }}</td>
+          <td>
+            <div class="cell-main">
+              <a href="{{ url_for('lms.books_detail', bid=l['book_id']) }}"
+                 onclick="event.stopPropagation()">{{ l['book_code'] }}</a>
+            </div>
+            <div class="cell-sub">{{ l['title_en'][:40] }}</div>
+          </td>
+          <td>
+            <div class="cell-main">{{ l['full_name_en'] }}</div>
+            <div class="cell-sub col-code">{{ l['member_code'] }}</div>
+          </td>
+          <td class="col-muted">{{ l['borrowed_at'][:10] }}</td>
+          <td>
+            {% if l['is_overdue'] %}
+            <span class="spill spill-red">{{ l['due_at'][:10] }}</span>
+            {% elif l['due_at'][:10] == today %}
+            <span class="spill spill-yellow">ዛሬ</span>
+            {% else %}
+            {{ l['due_at'][:10] }}
+            {% endif %}
+          </td>
+          <td>
+            {% if l['is_overdue'] %}
+            <span class="spill spill-red">{{ t('overdue') }}</span>
+            {% else %}
+            <span class="spill spill-blue">ንቁ</span>
+            {% endif %}
+          </td>
+          <td class="col-action">
+            <a href="{{ url_for('lms.returns', q=l['loan_code']) }}"
+               class="btn-sm btn-sm-return"
+               onclick="event.stopPropagation()">{{ t('return_book') }}</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7">
+          <div class="it-empty">{{ t('no_results') }}</div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="it-pagination">
+    <span>{{ t('page') }} {{ page }} {{ t('of') }} {{ pages }} &nbsp;·&nbsp; {{ total }} {{ t('results') }}</span>
+    <div class="pages">
+      {% if page > 1 %}<a href="?q={{ q }}&page={{ page-1 }}" class="ppage">‹</a>{% endif %}
+      {% for p in range([1, page-2]|max, [pages, page+2]|min + 1) %}
+      <a href="?q={{ q }}&page={{ p }}" class="ppage {% if p == page %}active{% endif %}">{{ p }}</a>
+      {% endfor %}
+      {% if page < pages %}<a href="?q={{ q }}&page={{ page+1 }}" class="ppage">›</a>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

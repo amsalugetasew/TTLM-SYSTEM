@@ -1,0 +1,135 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('overdue') }} – {{ t('library') }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>⚠️ {{ t('overdue_books') }}</h1>
+    <p class="page-sub amharic" style="font-size:var(--fs-sm)">{{ t('overdue_books') }}</p>
+  </div>
+  <div class="page-actions">
+    <a href="{{ url_for('lms.reports_export', report_type='overdue') }}" class="btn btn-outline">↓ {{ t('export_csv') }}</a>
+    <a href="javascript:window.print()" class="btn btn-ghost">🖨 {{ t('print') }}</a>
+  </div>
+</div>
+
+<form class="filter-bar" method="GET">
+  <input type="text" name="q" value="{{ q }}" class="form-control search-input"
+         placeholder="ብድር ቁጥር፣ ርዕስ፣ አባል ስም…">
+  <button type="submit" class="btn btn-primary">{{ t('search') }}</button>
+  <a href="{{ url_for('lms.loans_overdue') }}" class="btn btn-ghost">{{ t('clear') }}</a>
+</form>
+
+<div class="it-wrap">
+  <div class="it-toolbar">
+    <span class="it-title">{{ t('overdue_books') }}</span>
+    <span class="it-count">{{ total }} {{ t('results') }}</span>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="it-table">
+      <thead>
+        <tr>
+          <th>{{ t('loan_code') }}</th>
+          <th>{{ t('book_code') }} / ርዕስ</th>
+          <th>{{ t('member_code') }} / ስም</th>
+          <th>{{ t('phone') }}</th>
+          <th>{{ t('due_at') }}</th>
+          <th>{{ t('days_overdue') }}</th>
+          <th class="no-sort">{{ t('actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in loans %}
+        <tr class="row-overdue"
+            data-href="{{ url_for('lms.books_detail', bid=l['book_id']) }}">
+          <td class="col-code">{{ l['loan_code'] }}</td>
+          <td>
+            <div class="cell-main">{{ l['book_code'] }}</div>
+            <div class="cell-sub">{{ l['title_en'][:40] }}</div>
+          </td>
+          <td>
+            <div class="cell-main">{{ l['full_name_en'] }}</div>
+            <div class="cell-sub col-code">{{ l['member_code'] }}</div>
+          </td>
+          <td class="col-muted">{{ l['phone'] or '—' }}</td>
+          <td><span class="spill spill-red">{{ l['due_at'][:10] }}</span></td>
+          <td><strong>{{ l['days_overdue']|int }}</strong> days</td>
+          <td class="col-action">
+            <button class="btn-sm btn-sm-return"
+                    onclick="event.stopPropagation(); openReturnModal('{{ l.loan_code }}','{{ l.book_code }}','{{ l.full_name_en[:22] }}','{{ l.due_at[:10] }}',{{ l.id }})">
+              📥 {{ t('return_book') }}
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7">
+          <div class="it-empty">
+            <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            {{ t('no_results') }}
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="it-pagination">
+    <span>{{ t('page') }} {{ page }} {{ t('of') }} {{ pages }} &nbsp;·&nbsp; {{ total }} {{ t('results') }}</span>
+    <div class="pages">
+      {% if page > 1 %}<a href="?q={{ q }}&page={{ page-1 }}" class="ppage">‹</a>{% endif %}
+      {% for p in range([1,page-2]|max,[pages,page+2]|min+1) %}
+      <a href="?q={{ q }}&page={{ p }}" class="ppage {% if p==page %}active{% endif %}">{{ p }}</a>
+      {% endfor %}
+      {% if page < pages %}<a href="?q={{ q }}&page={{ page+1 }}" class="ppage">›</a>{% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- ══ Return Modal ═══════════════════════════════════════ -->
+<div class="modal-backdrop" id="modal-return">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h2>📥 {{ t('return_book_title') }}</h2>
+      <button class="modal-close" data-modal-close="modal-return">✕</button>
+    </div>
+    <div class="modal-body">
+      <table class="detail-table" style="margin-bottom:1rem">
+        <tr><th>{{ t('book_code') }}</th><td id="ret_book"></td></tr>
+        <tr><th>{{ t('borrower') }}</th><td id="ret_member"></td></tr>
+        <tr><th>{{ t('due_at') }}</th><td id="ret_due"></td></tr>
+      </table>
+      <form method="POST" action="{{ url_for('lms.returns') }}" id="returnForm">
+        <input type="hidden" name="loan_id" id="ret_loan_id">
+        <div class="form-group">
+          <label>{{ t('book_condition') }}</label>
+          <select name="condition" class="form-control">
+            <option value="active">ጥሩ ሁኔታ – ወደ መደርደሪያ ይመለስ</option>
+            <option value="damaged">ተበላሽቷል – ከመደርደሪያ ይወጣ</option>
+            <option value="lost">ጠፍቷል</option>
+            <option value="under_repair">ጥገና ያስፈልጋቸዋል</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>{{ t('return_note') }} <span class="text-muted">({{ t('optional') }})</span></label>
+          <input type="text" name="return_note" class="form-control" placeholder="ማስታወሻ…">
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="submit" form="returnForm" class="btn btn-primary">{{ t('confirm_return') }}</button>
+      <button class="btn btn-ghost" data-modal-close="modal-return">{{ t('cancel') }}</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openReturnModal(loanCode, bookCode, member, due, loanId) {
+  document.getElementById('ret_book').textContent   = bookCode;
+  document.getElementById('ret_member').textContent = member;
+  document.getElementById('ret_due').textContent    = due;
+  document.getElementById('ret_loan_id').value      = loanId;
+  openModal('modal-return');
+}
+</script>
+{% endblock %}

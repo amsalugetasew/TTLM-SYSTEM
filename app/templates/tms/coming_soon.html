@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Teacher Management – Coming Soon{% endblock %}
+{% block header_module %}👩‍🏫 Teacher Management System{% endblock %}
+
+{% block content %}
+<div class="coming-soon-page">
+  <div class="cs-icon">👩‍🏫</div>
+  <h1>Teacher Management System</h1>
+  <p class="cs-sub">መምህር አስተዳደር ሥርዓት</p>
+  <div class="cs-badge">Coming Soon</div>
+  <p class="cs-desc">
+    This module will help manage teacher profiles, schedules,
+    and professional development tracking.
+  </p>
+  <p class="cs-desc">
+    It is planned for a future phase after the Student Management System.
+  </p>
+  <a href="{{ url_for('core.dashboard') }}" class="btn btn-primary">← Back to Dashboard</a>
+</div>
+{% endblock %}

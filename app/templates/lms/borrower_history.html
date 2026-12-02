@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% block title %}My Borrowing History – Library{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>My Borrowing History</h1>
+  <nav class="breadcrumb">
+    <a href="{{ url_for('lms.borrower_portal') }}">My Library</a> › History
+  </nav>
+</div>
+
+<!-- Requests history -->
+<div class="panel-card" style="margin-bottom:1.5rem">
+  <div class="panel-card-head">
+    <h3>📋 All Requests ({{ requests|length }})</h3>
+  </div>
+  {% if requests %}
+  <div class="table-wrap">
+    <table class="lms-table">
+      <thead>
+        <tr><th>Code</th><th>Book</th><th>Requested</th><th>Status</th><th>Decided By</th><th>Note</th></tr>
+      </thead>
+      <tbody>
+        {% for r in requests %}
+        <tr>
+          <td><code>{{ r['request_code'] }}</code></td>
+          <td>
+            <strong>{{ r['title_en'][:40] }}</strong>
+            <br><span class="book-code-pill">{{ r['book_code'] }}</span>
+          </td>
+          <td class="td-muted">{{ r['requested_at'][:10] }}</td>
+          <td><span class="req-status-badge req-{{ r['status'] }}">{{ r['status'] }}</span></td>
+          <td class="td-muted">{{ r['decided_by_name'] or '—' }}</td>
+          <td class="td-muted">{{ r['decision_note'] or '' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-sm">No requests yet.</p>
+  {% endif %}
+</div>
+
+<!-- Loan history -->
+<div class="panel-card">
+  <div class="panel-card-head">
+    <h3>📚 Loan History ({{ loans|length }})</h3>
+  </div>
+  {% if loans %}
+  <div class="table-wrap">
+    <table class="lms-table">
+      <thead>
+        <tr><th>Book</th><th>Issued</th><th>Due</th><th>Returned</th></tr>
+      </thead>
+      <tbody>
+        {% for l in loans %}
+        <tr>
+          <td>
+            <span class="book-code-pill">{{ l['book_code'] }}</span>
+            {{ l['title_en'][:40] }}
+          </td>
+          <td class="td-muted">{{ l['borrowed_at'][:10] }}</td>
+          <td class="td-muted">{{ l['due_at'][:10] }}</td>
+          <td>
+            {% if l['returned_at'] %}
+            <span class="badge badge-green">{{ l['returned_at'][:10] }}</span>
+            {% else %}
+            <span class="badge badge-blue">Not returned</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty-sm">No loan history yet.</p>
+  {% endif %}
+</div>
+
+<style>
+.req-status-badge { display:inline-block;padding:.15rem .55rem;border-radius:20px;font-size:.72rem;font-weight:600; }
+.req-pending   { background:#fef9c3;color:#854d0e; }
+.req-fulfilled { background:#dcfce7;color:#166534; }
+.req-rejected  { background:#fee2e2;color:#991b1b; }
+.req-cancelled { background:#f1f5f9;color:#64748b; }
+.req-approved  { background:#dbeafe;color:#1e40af; }
+</style>
+{% endblock %}

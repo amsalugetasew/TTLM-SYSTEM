@@ -1,0 +1,196 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('book_inventory') }} – {{ t('library') }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ t('book_inventory') }}</h1>
+    <p class="page-sub amharic">{{ t('book_inventory') }}</p>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-primary" data-modal-open="modal-add-book">
+      + {{ t('add_new_book') }}
+    </button>
+    <a href="{{ url_for('lms.reports_export', report_type='inventory') }}"
+       class="btn btn-outline">↓ {{ t('export_csv') }}</a>
+  </div>
+</div>
+
+<!-- Filter bar -->
+<form class="filter-bar" method="GET" id="bookFilterForm">
+  <input type="text" name="q" value="{{ q }}" class="form-control search-input"
+         placeholder="{{ t('search_books') }}" id="bookSearchInput">
+  <select name="cat" class="form-control">
+    <option value="">{{ t('all_categories') }}</option>
+    {% for c in cats %}
+    <option value="{{ c['id'] }}" {% if cat == c['id']|string %}selected{% endif %}>
+      {{ c['name_en'] }}{% if c['name_am'] %} / {{ c['name_am'] }}{% endif %}
+    </option>
+    {% endfor %}
+  </select>
+  <select name="shelf" class="form-control">
+    <option value="">{{ t('all_shelves') }}</option>
+    {% for s in shelves %}
+    <option value="{{ s['id'] }}" {% if shelf == s['id']|string %}selected{% endif %}>{{ s['name_en'] }}</option>
+    {% endfor %}
+  </select>
+  <select name="status" class="form-control">
+    <option value="">{{ t('all_statuses') }}</option>
+    {% for sv, sk in [('active','status_active'),('lost','status_lost'),
+                      ('damaged','status_damaged'),('under_repair','status_repair'),
+                      ('withdrawn','status_withdrawn')] %}
+    <option value="{{ sv }}" {% if status == sv %}selected{% endif %}>{{ t(sk) }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit" class="btn btn-primary">{{ t('search') }}</button>
+  <a href="{{ url_for('lms.books') }}" class="btn btn-ghost">{{ t('clear') }}</a>
+</form>
+
+<!-- Table -->
+<div class="it-wrap">
+  <div class="it-toolbar">
+    <span class="it-title">{{ t('book_inventory') }}</span>
+    <span class="it-count">{{ total }} {{ t('results') }}</span>
+  </div>
+
+  <div style="overflow-x:auto">
+    <table class="it-table">
+      <thead>
+        <tr>
+          <th>{{ t('book_code') }}</th>
+          <th>{{ t('title_en') }} / {{ t('title_am') }}</th>
+          <th>{{ t('author') }}</th>
+          <th>{{ t('category') }}</th>
+          <th>{{ t('shelf') }}</th>
+          <th>{{ t('copy_status') }}</th>
+          <th class="no-sort">{{ t('actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in books %}
+        <tr data-href="{{ url_for('lms.books_detail', bid=b['id']) }}">
+          <td class="col-code">{{ b['book_code'] }}</td>
+          <td>
+            <div class="cell-main">{{ b['title_en'] }}</div>
+            {% if b['title_am'] %}
+            <div class="cell-sub amharic">{{ b['title_am'] }}</div>
+            {% endif %}
+          </td>
+          <td class="col-muted">{{ b['author'] or '—' }}</td>
+          <td class="col-muted">{{ b['cat_name'] or '—' }}</td>
+          <td class="col-muted">{{ b['shelf_name'] or '—' }}</td>
+          <td>
+            {% set sc = {'active':'green','lost':'red','damaged':'red',
+                         'under_repair':'yellow','withdrawn':'gray'} %}
+            <span class="spill spill-{{ sc.get(b['copy_status'],'gray') }}">
+              {{ t('status_' + (b['copy_status'] if b['copy_status'] != 'under_repair' else 'repair')) }}
+            </span>
+          </td>
+          <td class="col-action">
+            <a href="{{ url_for('lms.books_detail', bid=b['id']) }}" class="btn-sm"
+               onclick="event.stopPropagation()">{{ t('view') }}</a>
+            <button class="btn-sm btn-sm-edit"
+                    onclick="event.stopPropagation(); openEditBookModal({{ b['id'] }}, '{{ b['book_code'] }}', {{ dict(b)|tojson|e }})">
+              {{ t('edit') }}
+            </button>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7">
+          <div class="it-empty">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            {{ t('no_results') }}
+          </div>
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div class="it-pagination">
+    <span>{{ t('page') }} {{ page }} {{ t('of') }} {{ pages }} &nbsp;·&nbsp; {{ total }} {{ t('results') }}</span>
+    <div class="pages">
+      {% if page > 1 %}
+      <a href="?q={{ q }}&cat={{ cat }}&shelf={{ shelf }}&status={{ status }}&page={{ page-1 }}" class="ppage">‹</a>
+      {% endif %}
+      {% for p in range([1, page-2]|max, [pages, page+2]|min + 1) %}
+      <a href="?q={{ q }}&cat={{ cat }}&shelf={{ shelf }}&status={{ status }}&page={{ p }}"
+         class="ppage {% if p == page %}active{% endif %}">{{ p }}</a>
+      {% endfor %}
+      {% if page < pages %}
+      <a href="?q={{ q }}&cat={{ cat }}&shelf={{ shelf }}&status={{ status }}&page={{ page+1 }}" class="ppage">›</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- ══ ADD BOOK MODAL ══════════════════════════════════════════ -->
+<div class="modal-backdrop" id="modal-add-book">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2>📖 {{ t('add_new_book') }} <span class="amharic" style="font-size:.85em;font-weight:400">— {{ t('add_new_book') }}</span></h2>
+      <button class="modal-close" data-modal-close="modal-add-book">✕</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" action="{{ url_for('lms.books_new') }}" id="addBookForm">
+        {% include 'lms/_book_form_fields.html' with context %}
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="submit" form="addBookForm" class="btn btn-primary">{{ t('save') }}</button>
+      <button class="btn btn-ghost" data-modal-close="modal-add-book">{{ t('cancel') }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ EDIT BOOK MODAL ════════════════════════════════════════= -->
+<div class="modal-backdrop" id="modal-edit-book">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2>✏️ {{ t('edit_book') }}</h2>
+      <button class="modal-close" data-modal-close="modal-edit-book">✕</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" id="editBookForm" action="">
+        {% include 'lms/_book_form_fields.html' with context %}
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="submit" form="editBookForm" class="btn btn-primary">{{ t('save') }}</button>
+      <button class="btn btn-ghost" data-modal-close="modal-edit-book">{{ t('cancel') }}</button>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openEditBookModal(id, code, book) {
+  const form = document.getElementById('editBookForm');
+  form.action = '/lms/books/' + id + '/edit';
+  // Populate fields
+  const set = (name, val) => { const f = form.querySelector('[name="' + name + '"]'); if(f) f.value = val || ''; };
+  set('title_en', book.title_en);
+  set('title_am', book.title_am);
+  set('author',   book.author);
+  set('isbn',     book.isbn);
+  set('language', book.language);
+  set('publisher',book.publisher);
+  set('publication_year', book.publication_year);
+  set('copy_status', book.copy_status);
+  set('notes',    book.notes);
+  const cat = form.querySelector('[name="category_id"]');
+  if (cat) cat.value = book.category_id || '';
+  const shf = form.querySelector('[name="shelf_id"]');
+  if (shf) shf.value = book.shelf_id || '';
+  // Hide book_code field (edit mode)
+  const codeRow = form.querySelector('.book-code-new');
+  const codeDisp = form.querySelector('.book-code-edit');
+  if (codeRow)  codeRow.style.display  = 'none';
+  if (codeDisp) { codeDisp.style.display = ''; codeDisp.querySelector('span').textContent = code; }
+  openModal('modal-edit-book');
+}
+</script>
+{% endblock %}

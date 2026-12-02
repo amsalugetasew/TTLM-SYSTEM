@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}{{ book['title_en'] }} – Library{% endblock %}
+{% block header_module %}📚 Library – Book Detail{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ book['title_en'] }}</h1>
+  {% if book['title_am'] %}<p class="amharic sub-title">{{ book['title_am'] }}</p>{% endif %}
+  <nav class="breadcrumb">
+    <a href="{{ url_for('lms.dashboard') }}">Library</a> ›
+    <a href="{{ url_for('lms.books') }}">Books</a> ›
+    {{ book['book_code'] }}
+  </nav>
+  <div class="page-actions">
+    <a href="{{ url_for('lms.books_edit', bid=book['id']) }}" class="btn btn-primary">Edit</a>
+    {% if not open_loan and book['copy_status'] == 'active' %}
+    <a href="{{ url_for('lms.loans_new', book_id=book['book_code']) }}" class="btn btn-outline">Issue This Book</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="detail-grid">
+  <div class="detail-card">
+    <table class="detail-table">
+      <tr><th>Book Code</th><td><code>{{ book['book_code'] }}</code></td></tr>
+      <tr><th>Author</th><td>{{ book['author'] or '—' }}</td></tr>
+      <tr><th>ISBN</th><td>{{ book['isbn'] or '—' }}</td></tr>
+      <tr><th>Category</th><td>{{ book['cat_name'] or '—' }}</td></tr>
+      <tr><th>Language</th><td>{{ book['language'] }}</td></tr>
+      <tr><th>Publisher</th><td>{{ book['publisher'] or '—' }}</td></tr>
+      <tr><th>Year</th><td>{{ book['publication_year'] or '—' }}</td></tr>
+      <tr><th>Shelf</th><td>{{ book['shelf_name'] or '—' }}</td></tr>
+      <tr>
+        <th>Status</th>
+        <td>
+          <span class="badge badge-{{ 'green' if book['copy_status'] == 'active' else 'red' }}">
+            {{ book['copy_status'] }}
+          </span>
+          {% if open_loan %}
+          <span class="badge badge-blue">On Loan</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% if book['notes'] %}
+      <tr><th>Notes</th><td>{{ book['notes'] }}</td></tr>
+      {% endif %}
+      <tr><th>Added</th><td>{{ book['created_at'][:10] }}</td></tr>
+      <tr><th>Updated</th><td>{{ book['updated_at'][:10] }}</td></tr>
+    </table>
+  </div>
+
+  <div class="detail-card">
+    {% if open_loan %}
+    <div class="loan-status-box">
+      <h4>📤 Currently On Loan</h4>
+      <p><strong>Member:</strong> {{ open_loan['member_id'] }}</p>
+      <p><strong>Issued:</strong> {{ open_loan['borrowed_at'][:10] }}</p>
+      <p><strong>Due:</strong> {{ open_loan['due_at'][:10] }}</p>
+      <a href="{{ url_for('lms.returns', q=book['book_code']) }}" class="btn btn-primary">Process Return</a>
+    </div>
+    {% endif %}
+
+    <h4 style="margin-top:1rem">Loan History ({{ loans|length }})</h4>
+    {% if loans %}
+    <table class="data-table small-table">
+      <thead>
+        <tr><th>Loan</th><th>Member</th><th>Issued</th><th>Returned</th></tr>
+      </thead>
+      <tbody>
+        {% for l in loans %}
+        <tr {% if not l['returned_at'] %}class="open-loan-row"{% endif %}>
+          <td><code>{{ l['loan_code'] }}</code></td>
+          <td>{{ l['full_name_en'] }}<br><small>{{ l['member_code'] }}</small></td>
+          <td>{{ l['borrowed_at'][:10] }}</td>
+          <td>
+            {% if l['returned_at'] %}{{ l['returned_at'][:10] }}
+            {% else %}<span class="badge badge-blue">Open</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="empty-msg">No loan history.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

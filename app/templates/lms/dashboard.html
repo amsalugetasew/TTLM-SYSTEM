@@ -1,0 +1,347 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('dashboard') }} – {{ t('library') }}{% endblock %}
+
+{% block content %}
+<!-- Welcome row -->
+<div class="welcome-row">
+  <div>
+    <h1 class="welcome-title">{{ t('welcome') }}, {{ current_user['display_name'] }}!</h1>
+    <p class="welcome-date" id="liveDate"></p>
+  </div>
+</div>
+
+<!-- ── Stat cards ─────────────────────────────────────── -->
+<div class="stat-cards">
+  <div class="stat-card">
+    <div class="sc-icon sc-purple">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+    </div>
+    <div class="sc-body">
+      <p class="sc-label">{{ t('total_books') }}</p>
+      <p class="sc-label amharic" style="font-size:var(--fs-xs)">{{ t('total_books') }}</p>
+      <p class="sc-value">{{ '{:,}'.format(stats.total_copies) }}</p>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="sc-icon sc-blue">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+    </div>
+    <div class="sc-body">
+      <p class="sc-label">{{ t('borrowed') }}</p>
+      <p class="sc-label amharic" style="font-size:var(--fs-xs)">{{ t('borrowed') }}</p>
+      <p class="sc-value">{{ '{:,}'.format(stats.borrowed) }}</p>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="sc-icon sc-orange">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </div>
+    <div class="sc-body">
+      <p class="sc-label">{{ t('overdue_books') }}</p>
+      <p class="sc-label amharic" style="font-size:var(--fs-xs)">{{ t('overdue_books') }}</p>
+      <p class="sc-value {% if stats.overdue > 0 %}text-danger{% endif %}">{{ '{:,}'.format(stats.overdue) }}</p>
+    </div>
+  </div>
+  <div class="stat-card">
+    <div class="sc-icon sc-indigo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    </div>
+    <div class="sc-body">
+      <p class="sc-label">{{ t('total_members') }}</p>
+      <p class="sc-label amharic" style="font-size:var(--fs-xs)">{{ t('total_members') }}</p>
+      <p class="sc-value">{{ '{:,}'.format(stats.active_members) }}</p>
+    </div>
+  </div>
+</div>
+
+<!-- ── Quick Actions ──────────────────────────────────── -->
+<div class="qa-section">
+  <h2 class="qa-title">{{ t('quick_actions') }} <span class="amharic" style="font-size:.8em;font-weight:400">— {{ t('quick_actions') }}</span></h2>
+
+  <div class="qa-tabs">
+    <button class="qa-tab active" onclick="showPanel('overview', this)">{{ t('overview') }}</button>
+    <button class="qa-tab" onclick="openModal('modal-dash-add-book')">{{ t('add_book') }}</button>
+    <button class="qa-tab" onclick="openModal('modal-dash-add-member')">{{ t('reg_member') }}</button>
+    <button class="qa-tab" onclick="showPanel('issue', this)">{{ t('issue_book') }}</button>
+    <button class="qa-tab" onclick="showPanel('return', this)">{{ t('return_book') }}</button>
+  </div>
+
+  <!-- Overview panel -->
+  <div id="panel-overview" class="qa-panel">
+
+    <div class="panel-card">
+      <div class="panel-card-head">
+        <h3>⚠️ {{ t('overdue_books') }}</h3>
+        <a href="{{ url_for('lms.loans_overdue') }}" class="open-page-link">{{ t('overdue_list') }} ↗</a>
+      </div>
+      {% if overdue %}
+      <div style="overflow-x:auto">
+        <table class="it-table">
+          <thead><tr>
+            <th>{{ t('title_en') }}</th>
+            <th>{{ t('borrower') }}</th>
+            <th>{{ t('due_at') }}</th>
+            <th class="no-sort">{{ t('actions') }}</th>
+          </tr></thead>
+          <tbody>
+            {% for l in overdue %}
+            <tr>
+              <td class="cell-main">{{ l['title_en'][:40] }}</td>
+              <td class="col-muted">{{ l['full_name_en'][:22] }}</td>
+              <td><span class="spill spill-red">{{ l['due_at'][:10] }}</span></td>
+              <td class="col-action">
+                <button class="tbl-icon-btn" title="{{ t('return_book') }}"
+                        onclick="openReturnModal('{{ l.loan_code }}','{{ l.book_code }}','{{ l.full_name_en[:20] }}','{{ l.due_at[:10] }}',{{ l.id }})">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/></svg>
+                </button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="tbl-footer">
+        <a href="{{ url_for('lms.loans_overdue') }}" class="btn btn-ghost btn-sm-t">{{ t('overdue_list') }} →</a>
+      </div>
+      {% else %}
+      <div class="empty-state-sm">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <p>No overdue books. Great! / ምንም ዘግይቶ የቀረ የለም።</p>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="dash-two-col">
+      <div class="panel-card">
+        <div class="panel-card-head">
+          <h3>📅 {{ t('due_today') }}{% if due_today %} <span class="count-badge">{{ due_today|length }}</span>{% endif %}</h3>
+          <a href="{{ url_for('lms.loans_active') }}" class="open-page-link">{{ t('view') }} →</a>
+        </div>
+        {% if due_today %}
+        <div style="overflow-x:auto">
+          <table class="it-table">
+            <thead><tr><th>{{ t('book_code') }}</th><th>{{ t('full_name_en') }}</th></tr></thead>
+            <tbody>
+              {% for l in due_today %}
+              <tr>
+                <td><span class="book-code-pill">{{ l['book_code'] }}</span> {{ l['title_en'][:25] }}</td>
+                <td class="col-muted">{{ l['full_name_en'] }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}<p class="empty-sm">Nothing due today. / ዛሬ የሚመለስ የለም።</p>{% endif %}
+      </div>
+
+      <div class="panel-card">
+        <div class="panel-card-head">
+          <h3>📋 {{ t('recent_issued') }}</h3>
+          <a href="{{ url_for('lms.loans_active') }}" class="open-page-link">{{ t('active_loans') }} →</a>
+        </div>
+        {% if recent_issued %}
+        <div style="overflow-x:auto">
+          <table class="it-table">
+            <thead><tr><th>{{ t('book_code') }}</th><th>{{ t('full_name_en') }}</th><th>{{ t('borrowed_at') }}</th></tr></thead>
+            <tbody>
+              {% for l in recent_issued %}
+              <tr>
+                <td><span class="book-code-pill">{{ l['book_code'] }}</span></td>
+                <td class="col-muted">{{ l['full_name_en'][:18] }}</td>
+                <td class="col-muted">{{ l['borrowed_at'][:10] }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}<p class="empty-sm">No active loans. / ምንም ያልተዘጋ ብድር የለም።</p>{% endif %}
+      </div>
+    </div>
+  </div><!-- /#panel-overview -->
+
+  <!-- Issue Book panel -->
+  <div id="panel-issue" class="qa-panel" style="display:none">
+    <div class="panel-card">
+      <div class="panel-card-head">
+        <h3>📤 {{ t('issue_book_title') }} <span class="amharic" style="font-weight:400;font-size:.85em">— {{ t('issue_book_title') }}</span></h3>
+      </div>
+      <div style="padding:1.3rem">
+        <form method="POST" action="{{ url_for('lms.loans_new') }}">
+          <div class="issue-step" style="margin-bottom:.8rem">
+            <div class="step-label"><span class="step-num">1</span> {{ t('select_member') }}</div>
+            <div class="search-field-wrap">
+              <input type="text" id="dash_member_search" class="form-control"
+                     placeholder="{{ t('search_member_ph') }}" autocomplete="off">
+              <div id="dashMemberResults" class="autocomplete-list"></div>
+            </div>
+            <input type="hidden" id="dash_member_id" name="member_id" required>
+            <div id="dash_member_sel" class="selected-info"></div>
+          </div>
+          <div class="issue-step" style="margin-bottom:.8rem">
+            <div class="step-label"><span class="step-num">2</span> {{ t('select_book') }}</div>
+            <div class="search-field-wrap">
+              <input type="text" id="dash_book_search" class="form-control"
+                     placeholder="{{ t('search_book_ph') }}" autocomplete="off">
+              <div id="dashBookResults" class="autocomplete-list"></div>
+            </div>
+            <input type="hidden" id="dash_book_id" name="book_id" required>
+            <div id="dash_book_sel" class="selected-info"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>{{ t('due_at') }}</label>
+              <input type="date" name="due_date" class="form-control" value="{{ suggested_due }}" required>
+            </div>
+            <div class="form-group flex-2">
+              <label>{{ t('issue_note') }} <span class="text-muted">({{ t('optional') }})</span></label>
+              <input type="text" name="issue_note" class="form-control" placeholder="ማስታወሻ…">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary">{{ t('confirm_issue_btn') }}</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Return Book panel -->
+  <div id="panel-return" class="qa-panel" style="display:none">
+    <div class="panel-card">
+      <div class="panel-card-head">
+        <h3>📥 {{ t('return_book_title') }} <span class="amharic" style="font-weight:400;font-size:.85em">— {{ t('return_book_title') }}</span></h3>
+      </div>
+      <div style="padding:1.3rem">
+        <form method="GET" action="{{ url_for('lms.returns') }}" class="inline-search-form">
+          <label style="font-size:var(--fs-sm)">{{ t('search_return') }}</label>
+          <div class="input-row" style="margin-top:.5rem">
+            <input type="text" name="q" class="form-control"
+                   placeholder="L00001 / B00001 / M00001">
+            <button type="submit" class="btn btn-primary">{{ t('search') }}</button>
+          </div>
+        </form>
+        <p style="margin-top:.8rem;font-size:var(--fs-xs);color:var(--text-muted)">
+          Or go to the full Return page for confirmation:
+          <a href="{{ url_for('lms.returns') }}">{{ t('return_book_title') }} →</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /.qa-section -->
+
+<!-- ══ MODAL: Add Book ══════════════════════════════════════════ -->
+<div class="modal-backdrop" id="modal-dash-add-book">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2>📖 {{ t('add_new_book') }} <span class="amharic" style="font-size:.8em;font-weight:400">— {{ t('add_new_book') }}</span></h2>
+      <button class="modal-close" data-modal-close="modal-dash-add-book">✕</button>
+    </div>
+    <div class="modal-body">
+      <form method="POST" action="{{ url_for('lms.books_new') }}" id="dashAddBookForm">
+        {% include 'lms/_book_form_fields.html' with context %}
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="submit" form="dashAddBookForm" class="btn btn-primary">{{ t('save') }}</button>
+      <button class="btn btn-ghost" data-modal-close="modal-dash-add-book">{{ t('cancel') }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: Add Member ════════════════════════════════════════ -->
+<div class="modal-backdrop" id="modal-dash-add-member">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2>👤 {{ t('add_member') }} <span class="amharic" style="font-size:.8em;font-weight:400">— {{ t('add_member') }}</span></h2>
+      <button class="modal-close" data-modal-close="modal-dash-add-member">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="alert alert-info" style="margin-bottom:.8rem;font-size:var(--fs-xs)">
+        <strong>ℹ</strong> A login account is auto-created.
+        Username = member code (lowercase). Password = member code.
+        <br><span class="amharic">አባሉን ሲያስመዘግቡ ሥርዓቱ ራሱ የግቤት መለያ ይፈጥራል።</span>
+      </div>
+      <form method="POST" action="{{ url_for('lms.members_new') }}" id="dashAddMemberForm">
+        {% include 'lms/_member_form_fields.html' with context %}
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="submit" form="dashAddMemberForm" class="btn btn-primary">{{ t('save') }}</button>
+      <button class="btn btn-ghost" data-modal-close="modal-dash-add-member">{{ t('cancel') }}</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: Return Book (from overdue row) ════════════════════ -->
+<div class="modal-backdrop" id="modal-return">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h2>📥 {{ t('return_book_title') }}</h2>
+      <button class="modal-close" data-modal-close="modal-return">✕</button>
+    </div>
+    <div class="modal-body">
+      <table class="detail-table" style="margin-bottom:1rem">
+        <tr><th>{{ t('book_code') }}</th><td id="ret_book"></td></tr>
+        <tr><th>{{ t('borrower') }}</th><td id="ret_member"></td></tr>
+        <tr><th>{{ t('due_at') }}</th><td id="ret_due"></td></tr>
+      </table>
+      <form method="POST" action="{{ url_for('lms.returns') }}" id="returnForm">
+        <input type="hidden" name="loan_id" id="ret_loan_id">
+        <div class="form-group">
+          <label>{{ t('book_condition') }}</label>
+          <select name="condition" class="form-control">
+            <option value="active">ጥሩ ሁኔታ – ወደ መደርደሪያ ይመለስ</option>
+            <option value="damaged">ተበላሽቷል</option>
+            <option value="lost">ጠፍቷል</option>
+            <option value="under_repair">ጥገና ያስፈልጋቸዋል</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>{{ t('return_note') }} <span class="text-muted">({{ t('optional') }})</span></label>
+          <input type="text" name="return_note" class="form-control" placeholder="ማስታወሻ…">
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button type="submit" form="returnForm" class="btn btn-primary">{{ t('confirm_return') }}</button>
+      <button class="btn btn-ghost" data-modal-close="modal-return">{{ t('cancel') }}</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Live date
+(function(){
+  const el = document.getElementById('liveDate');
+  if (!el) return;
+  const d = new Date();
+  el.textContent = d.toLocaleDateString('en-US',{month:'short',day:'2-digit',year:'numeric'})
+    + ' | ' + d.toLocaleDateString('en-US',{weekday:'long'})
+    + ', ' + d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+})();
+
+// QA Panel switcher
+function showPanel(id, btn) {
+  document.querySelectorAll('.qa-panel').forEach(p => p.style.display = 'none');
+  document.querySelectorAll('.qa-tab').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + id).style.display = '';
+  if (btn) btn.classList.add('active');
+}
+
+// Return modal from overdue row
+function openReturnModal(loanCode, bookCode, member, due, loanId) {
+  document.getElementById('ret_book').textContent   = bookCode;
+  document.getElementById('ret_member').textContent = member;
+  document.getElementById('ret_due').textContent    = due;
+  document.getElementById('ret_loan_id').value      = loanId;
+  openModal('modal-return');
+}
+
+// Issue autocomplete on dashboard panel
+setupAutocomplete('dash_member_search','dashMemberResults','dash_member_id','dash_member_sel',
+  '/lms/api/search-member', r => r.member_code,
+  r => `<strong>${r.full_name_en}</strong> <code>${r.member_code}</code>`);
+setupAutocomplete('dash_book_search','dashBookResults','dash_book_id','dash_book_sel',
+  '/lms/api/search-book', r => r.book_code,
+  r => `<strong>${r.title_en}</strong> <code>${r.book_code}</code>`);
+</script>
+{% endblock %}

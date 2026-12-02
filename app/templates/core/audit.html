@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}{{ t('audit_log') }} – Admin{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ t('audit_log') }}</h1>
+    <p class="page-sub amharic" style="font-size:var(--fs-sm)">{{ t('audit_log') }}</p>
+  </div>
+</div>
+
+<div class="it-wrap">
+  <div class="it-toolbar">
+    <span class="it-title">{{ t('audit_log') }}</span>
+    <span class="it-count">{{ total }} events</span>
+  </div>
+  <div style="overflow-x:auto">
+    <table class="it-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Module</th>
+          <th>Actor</th>
+          <th>Action</th>
+          <th>Record</th>
+          <th>Detail</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for l in logs %}
+        <tr>
+          <td class="col-muted" style="white-space:nowrap">{{ l['timestamp'][:19] }}</td>
+          <td><span class="spill spill-purple">{{ l['module'] }}</span></td>
+          <td class="col-muted">{{ l['display_name'] or '—' }}</td>
+          <td><code style="font-size:var(--fs-xs)">{{ l['action'] }}</code></td>
+          <td class="col-muted">{{ l['record_type'] or '' }} {{ l['record_id'] or '' }}</td>
+          <td class="col-muted" style="max-width:200px;overflow:hidden;text-overflow:ellipsis">{{ l['detail'] or '' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6"><div class="it-empty">{{ t('no_results') }}</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="it-pagination">
+    <span>{{ t('page') }} {{ page }} {{ t('of') }} {{ pages }} &nbsp;·&nbsp; {{ total }} events</span>
+    <div class="pages">
+      {% if page > 1 %}<a href="?page={{ page-1 }}" class="ppage">‹</a>{% endif %}
+      {% for p in range([1,page-2]|max,[pages,page+2]|min+1) %}
+      <a href="?page={{ p }}" class="ppage {% if p==page %}active{% endif %}">{{ p }}</a>
+      {% endfor %}
+      {% if page < pages %}<a href="?page={{ page+1 }}" class="ppage">›</a>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
