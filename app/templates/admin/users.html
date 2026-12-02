@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Users</h1>
+  <div class="actions"><a class="btn" href="{{ url_for('admin.user_new') }}">+ New user</a></div>
+</div>
+<table>
+  <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Member</th><th>Active</th><th>Must change pw</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td>{{ u.display_name }}</td>
+      <td>{{ u.username }}</td>
+      <td><span class="tag">{{ u.role }}</span></td>
+      <td>{{ u.member_code or '—' }}</td>
+      <td>{{ 'Yes' if u.is_active else 'No' }}</td>
+      <td>{{ 'Yes' if u.must_change_password else '—' }}</td>
+      <td><a class="btn sm ghost" style="width:auto" href="{{ url_for('admin.user_edit', uid=u.id) }}">Edit</a></td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="hint">No users.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include 'partials/pagination.html' %}
+{% endblock %}

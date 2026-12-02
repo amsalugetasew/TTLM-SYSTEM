@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<div class="panel" style="max-width:560px">
+  <form method="post">
+    <div class="form-grid">
+      <div class="field" style="grid-column:1/-1"><label>Library name</label>
+        <input name="library_name" value="{{ values.library_name }}"></div>
+      <div class="field"><label>Loan period (days)</label>
+        <input name="loan_period_days" value="{{ values.loan_period_days }}" type="number" min="1"></div>
+      <div class="field"><label>Max active loans per member</label>
+        <input name="max_active_loans" value="{{ values.max_active_loans }}" type="number" min="1"></div>
+      <div class="field"><label>Fine per overdue day</label>
+        <input name="fine_per_day" value="{{ values.fine_per_day }}" type="number" step="0.01" min="0"></div>
+      <div class="field"><label>Book code prefix</label>
+        <input name="book_prefix" value="{{ values.book_prefix }}"></div>
+      <div class="field"><label>Member code prefix</label>
+        <input name="member_prefix" value="{{ values.member_prefix }}"></div>
+      <div class="field"><label>Loan code prefix</label>
+        <input name="loan_prefix" value="{{ values.loan_prefix }}"></div>
+      <div class="field"><label>Request code prefix</label>
+        <input name="request_prefix" value="{{ values.request_prefix }}"></div>
+    </div>
+    <button class="btn" type="submit">Save</button>
+  </form>
+</div>
+<p class="hint">Per-book max borrow days and per-loan due dates / fines are
+adjusted on each book and loan; these are the defaults.</p>
+{% endblock %}

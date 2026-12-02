@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}Import {{ kind }}{% endblock %}
+{% block content %}
+<h1>Import {{ kind }} from Excel</h1>
+<div class="panel" style="max-width:560px">
+  <p class="hint">Rules: an existing record (matched by
+  {{ 'member' if kind == 'members' else 'book' }} code) is never duplicated. If the
+  record exists but a column is empty in the system and the Excel file has a
+  value for it, that value is filled in. New records are added.</p>
+  <ol class="hint">
+    <li>Download the template, fill your data, keep the header row.</li>
+    <li>Upload the file below.</li>
+  </ol>
+  <a class="btn ghost" style="width:auto;display:inline-block"
+     href="{{ url_for('lms.member_template' if kind == 'members' else 'lms.book_template') }}">
+    Download template (.xlsx)</a>
+  <form method="post" enctype="multipart/form-data" style="margin-top:16px">
+    <div class="field"><label>Excel file (.xlsx)</label>
+      <input type="file" name="file" accept=".xlsx,.xls" required></div>
+    <button class="btn" type="submit">Import</button>
+  </form>
+</div>
+<div class="panel">
+  <h2>Expected columns</h2>
+  <p class="hint">{{ columns | join(', ') }}</p>
+</div>
+{% endblock %}

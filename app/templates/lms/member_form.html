@@ -1,117 +1,33 @@
 {% extends 'base.html' %}
-{% block title %}{{ 'Edit' if action == 'edit' else 'Register' }} Member – Library{% endblock %}
-{% block header_module %}📚 Library – {% if action == 'edit' %}Edit Member{% else %}Register Member{% endif %}{% endblock %}
-
+{% block title %}{{ 'Add member' if action == 'new' else 'Edit member' }}{% endblock %}
 {% block content %}
-<div class="page-header">
-  <h1>{% if action == 'edit' %}Edit Member{% else %}Register New Member{% endif %}</h1>
-  <nav class="breadcrumb">
-    <a href="{{ url_for('lms.dashboard') }}">Library</a> ›
-    <a href="{{ url_for('lms.members') }}">Members</a> ›
-    {% if action == 'edit' %}Edit{% else %}Register{% endif %}
-  </nav>
-</div>
-
-<div class="form-card max-600">
-  <form method="POST">
-    <div class="form-row">
-      <div class="form-group">
-        <label for="member_code">Member Code</label>
-        {% if action == 'new' %}
-        <input type="text" id="member_code" name="member_code"
-               class="form-control" value="{{ next_code }}" placeholder="{{ next_code }}">
-        <small>Auto-generated.</small>
-        {% else %}
-        <input type="text" class="form-control" value="{{ member['member_code'] }}" disabled>
-        {% endif %}
-      </div>
-      <div class="form-group">
-        <label for="member_status">Status</label>
-        <select id="member_status" name="member_status" class="form-control">
-          {% for s in ['active','suspended','inactive'] %}
-          <option value="{{ s }}" {% if member and member['member_status'] == s %}selected{% elif not member and s == 'active' %}selected{% endif %}>
-            {{ s.title() }}
-          </option>
+<h1>{{ 'Add member' if action == 'new' else 'Edit member' }}</h1>
+<div class="panel">
+  {% if action == 'new' %}
+  <p class="hint">A login account is created automatically: username = member code,
+  default password = member code. The member must change the password at first login.</p>
+  {% endif %}
+  <form method="post">
+    <div class="form-grid">
+      <div class="field"><label>Member code</label>
+        <input name="member_code" value="{{ member.member_code }}" required></div>
+      <div class="field"><label>Full name *</label>
+        <input name="full_name" value="{{ member.full_name or '' }}" required></div>
+      <div class="field"><label>Phone</label>
+        <input name="phone" value="{{ member.phone or '' }}"></div>
+      <div class="field"><label>Address</label>
+        <input name="address" value="{{ member.address or '' }}"></div>
+      <div class="field"><label>Status</label>
+        <select name="status">
+          {% for st in ['active','suspended','inactive'] %}
+          <option value="{{ st }}" {{ 'selected' if member.status == st }}>{{ st }}</option>
           {% endfor %}
-        </select>
-      </div>
+        </select></div>
+      <div class="field" style="grid-column:1/-1"><label>Notes</label>
+        <textarea name="notes" rows="2">{{ member.notes or '' }}</textarea></div>
     </div>
-
-    <div class="form-row">
-      <div class="form-group flex-2">
-        <label for="full_name_en">Full Name (English) *</label>
-        <input type="text" id="full_name_en" name="full_name_en" class="form-control"
-               value="{{ member['full_name_en'] if member else '' }}" required>
-      </div>
-      <div class="form-group flex-2">
-        <label for="full_name_am">Full Name (Amharic / አማርኛ)</label>
-        <input type="text" id="full_name_am" name="full_name_am"
-               class="form-control amharic"
-               value="{{ member['full_name_am'] if member else '' }}" placeholder="ስም">
-      </div>
-    </div>
-
-    <div class="form-row">
-      <div class="form-group">
-        <label for="phone">Phone</label>
-        <input type="tel" id="phone" name="phone" class="form-control"
-               value="{{ member['phone'] if member else '' }}" placeholder="+251 …">
-      </div>
-      <div class="form-group flex-2">
-        <label for="community_or_address">Community / Address</label>
-        <input type="text" id="community_or_address" name="community_or_address"
-               class="form-control"
-               value="{{ member['community_or_address'] if member else '' }}">
-      </div>
-    </div>
-
-    <div class="form-group">
-      <label for="notes">Notes <small>(operational use only)</small></label>
-      <textarea id="notes" name="notes" class="form-control" rows="2">{{ member['notes'] if member else '' }}</textarea>
-    </div>
-
-    {% if action == 'edit' and linked_user %}
-    <div class="account-info-box">
-      <h4>🔐 System Account</h4>
-      <table class="detail-table">
-        <tr><th>Username</th><td><code>{{ linked_user['username'] }}</code></td></tr>
-        <tr><th>Current Role</th>
-            <td><span class="badge role-badge role-{{ linked_user['role'] }}">{{ linked_user['role'] }}</span></td>
-        </tr>
-        <tr><th>Account Active</th>
-            <td>{% if linked_user['is_active'] %}<span class="badge badge-green">Yes</span>
-                {% else %}<span class="badge badge-red">No</span>{% endif %}</td>
-        </tr>
-      </table>
-      <div class="form-group" style="margin-top:.8rem">
-        <label for="user_role">Change Role</label>
-        <select id="user_role" name="user_role" class="form-control">
-          <option value="">— Keep current role —</option>
-          {% for r in [('borrower','Borrower (community member)'),
-                       ('librarian','Librarian (library staff)'),
-                       ('lms_admin','LMS Admin'),
-                       ('admin','Platform Admin')] %}
-          <option value="{{ r[0] }}" {% if linked_user['role'] == r[0] %}selected{% endif %}>
-            {{ r[1] }}
-          </option>
-          {% endfor %}
-        </select>
-        <small>Changing role takes effect immediately on next login.</small>
-      </div>
-    </div>
-    {% elif action == 'edit' and not linked_user %}
-    <div class="alert alert-warning" style="margin-top:.5rem">
-      This member has no system account linked.
-      <a href="{{ url_for('core.admin_users_new') }}">Create one in Admin → Users</a>.
-    </div>
-    {% endif %}
-
-    <div class="form-actions">
-      <button type="submit" class="btn btn-primary">
-        {% if action == 'edit' %}Save Changes{% else %}Register Member{% endif %}
-      </button>
-      <a href="{{ url_for('lms.members') }}" class="btn btn-ghost">Cancel</a>
-    </div>
+    <button class="btn" type="submit">Save</button>
+    <a class="btn ghost" style="width:auto" href="{{ url_for('lms.members_list') }}">Cancel</a>
   </form>
 </div>
 {% endblock %}

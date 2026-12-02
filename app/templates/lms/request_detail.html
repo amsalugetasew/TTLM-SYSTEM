@@ -1,273 +1,71 @@
 {% extends 'base.html' %}
-{% block title %}Request {{ req['request_code'] }} – Library{% endblock %}
-
+{% block title %}Request {{ req.request_code }}{% endblock %}
 {% block content %}
-<div class="page-header">
-  <h1>Borrow Request <code>{{ req['request_code'] }}</code></h1>
-  <nav class="breadcrumb">
-    <a href="{{ url_for('lms.dashboard') }}">Library</a> ›
-    <a href="{{ url_for('lms.requests_queue') }}">Requests</a> ›
-    {{ req['request_code'] }}
-  </nav>
-  <div class="page-actions">
-    <span class="req-status-badge req-{{ req['status'] }}" style="font-size:.85rem;padding:.3rem .8rem">
-      {{ req['status'].upper() }}
-    </span>
-  </div>
+<div class="page-head"><h1>Request {{ req.request_code }}
+  <span class="tag {{ 'warn' if req.status == 'pending' else 'muted' }}">{{ req.status }}</span></h1></div>
+
+<div class="cards">
+  <div class="stat"><div class="n" style="font-size:16px">{{ req.full_name }}</div><div class="l">{{ req.member_code }}</div></div>
+  <div class="stat"><div class="n" style="font-size:16px">{{ req.title }}</div><div class="l">{{ req.book_code }} · max {{ req.max_borrow_days }}d</div></div>
+  <div class="stat {{ 'ok' if pct_class == 'ok' else ('warn' if pct_class == 'warn' else 'bad' if pct_class == 'bad' else '') }}">
+    <div class="n">{{ stats.pct if stats.pct is not none else '—' }}{{ '%' if stats.pct is not none }}</div>
+    <div class="l">On-time rate</div></div>
+  <div class="stat"><div class="n">{{ stats.total }}</div><div class="l">Past loans</div></div>
+  <div class="stat {{ 'bad' if stats.overdue else '' }}"><div class="n">{{ stats.overdue }}</div><div class="l">Overdue now</div></div>
 </div>
 
-<div class="rd-layout">
+<div class="panel" style="border-left:4px solid var(--{{ 'ok' if sg_class=='ok' else sg_class }})">
+  <h2>Librarian suggestion</h2>
+  <p>{{ suggestion }}</p>
+  <p class="hint">Record: {{ stats.ontime }} on-time of {{ stats.total }} returned · {{ stats.active }} currently on loan{% if stats.overdue %} · {{ stats.overdue }} overdue{% endif %}</p>
+</div>
 
-  <!-- ── LEFT COLUMN ── -->
-  <div class="rd-left">
-
-    <!-- Book info -->
-    <div class="panel-card">
-      <div class="panel-card-head">
-        <h3>📖 Book</h3>
-        {% if req['book_available'] and req['copy_status'] == 'active' %}
-        <span class="avail-badge avail-yes">Available</span>
-        {% else %}
-        <span class="avail-badge avail-no">On Loan</span>
-        {% endif %}
+{% if req.status == 'pending' %}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+  <div class="panel">
+    <h2>Approve — issue the book</h2>
+    {% if book_taken %}<p class="flash error">This copy is currently on loan to someone else.</p>{% endif %}
+    <form method="post" action="{{ url_for('lms.request_approve', rid=req.id) }}">
+      <div class="form-grid">
+        <div class="field"><label>Date the member took the book</label>
+          <input type="date" name="borrowed_date" value="{{ today }}"></div>
+        <div class="field"><label>Due date</label>
+          <input type="date" name="due_date" value="{{ suggested_due }}"></div>
+        <div class="field"><label>Fine per overdue day</label>
+          <input type="number" step="0.01" min="0" name="fine_per_day" value="{{ default_fine }}"></div>
+        <div class="field" style="grid-column:1/-1"><label>Issue note</label>
+          <input name="issue_note" placeholder="Optional"></div>
       </div>
-      <div style="padding:1.2rem">
-        <h2 style="font-size:1.1rem;margin-bottom:.2rem">{{ req['title_en'] }}</h2>
-        {% if req['title_am'] %}<p class="amharic td-muted">{{ req['title_am'] }}</p>{% endif %}
-        <table class="detail-table" style="margin-top:.6rem">
-          <tr><th>Code</th>     <td><span class="book-code-pill">{{ req['book_code'] }}</span></td></tr>
-          <tr><th>Author</th>   <td>{{ req['author'] or '—' }}</td></tr>
-          <tr><th>Category</th> <td>{{ req['cat_name'] or '—' }}</td></tr>
-          <tr><th>Shelf</th>    <td>{{ req['shelf_name'] or '—' }}</td></tr>
-          <tr><th>Language</th> <td>{{ req['language'] }}</td></tr>
-          <tr><th>Status</th>   <td>{{ req['copy_status'] }}</td></tr>
-        </table>
-        <div style="margin-top:.8rem">
-          <a href="{{ url_for('lms.books_detail', bid=req['book_id']) }}"
-             class="btn btn-ghost btn-sm-t">View Full Book Record →</a>
-        </div>
-      </div>
-    </div>
+      <button class="btn ok" type="submit" {{ 'disabled' if book_taken }}>Approve &amp; issue</button>
+    </form>
+  </div>
+  <div class="panel">
+    <h2>Reject</h2>
+    <form method="post" action="{{ url_for('lms.request_reject', rid=req.id) }}">
+      <div class="field"><label>Reason</label>
+        <input name="reason" placeholder="e.g. book reserved, member inactive"></div>
+      <button class="btn bad" type="submit">Reject request</button>
+    </form>
+  </div>
+</div>
+{% else %}
+<div class="panel"><h2>Decision</h2>
+  <p>Status: <b>{{ req.status }}</b>{% if req.decision_note %} — {{ req.decision_note }}{% endif %}</p></div>
+{% endif %}
 
-    <!-- Member info -->
-    <div class="panel-card" style="margin-top:1.2rem">
-      <div class="panel-card-head">
-        <h3>👤 Requester</h3>
-        <span class="badge badge-{{ 'green' if req['member_status'] == 'active' else 'red' }}">
-          {{ req['member_status'] }}
-        </span>
-      </div>
-      <div style="padding:1.2rem">
-        <div class="requester-summary" style="margin-bottom:.8rem">
-          <div class="rs-avatar">{{ req['full_name_en'][0].upper() }}</div>
-          <div>
-            <div class="rs-name">{{ req['full_name_en'] }}</div>
-            {% if req['full_name_am'] %}<div class="rs-name-am amharic">{{ req['full_name_am'] }}</div>{% endif %}
-            <div class="rs-code">Member Code: <code>{{ req['member_code'] }}</code></div>
-          </div>
-        </div>
-        <table class="detail-table">
-          <tr><th>Phone</th>     <td>{{ req['phone'] or '—' }}</td></tr>
-          <tr><th>Community</th> <td>{{ req['community_or_address'] or '—' }}</td></tr>
-          <tr><th>Requested</th> <td>{{ req['requested_at'][:16] }}</td></tr>
-          {% if req['request_note'] %}
-          <tr><th>Their Note</th><td><em>{{ req['request_note'] }}</em></td></tr>
-          {% endif %}
-          {% if req['queue_position'] %}
-          <tr><th>Queue Pos.</th><td><span class="queue-pos">{{ req['queue_position'] }}</span></td></tr>
-          {% endif %}
-        </table>
-        <div style="margin-top:.8rem">
-          <a href="{{ url_for('lms.members_detail', mid=req['member_id']) }}"
-             class="btn btn-ghost btn-sm-t">View Member Record →</a>
-        </div>
-      </div>
-    </div>
-
-    <!-- Member loan history -->
-    <div class="panel-card" style="margin-top:1.2rem">
-      <div class="panel-card-head">
-        <h3>📋 Member's Recent Loans</h3>
-      </div>
-      {% if loan_history %}
-      <div class="table-wrap">
-        <table class="lms-table">
-          <thead><tr><th>Book</th><th>Issued</th><th>Returned</th></tr></thead>
-          <tbody>
-            {% for l in loan_history %}
-            <tr>
-              <td><span class="book-code-pill">{{ l['book_code'] }}</span> {{ l['title_en'][:30] }}</td>
-              <td class="td-muted">{{ l['borrowed_at'][:10] }}</td>
-              <td>
-                {% if l['returned_at'] %}{{ l['returned_at'][:10] }}
-                {% else %}<span class="badge badge-blue">Active</span>{% endif %}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-      {% else %}
-      <p class="empty-sm">No loan history.</p>
-      {% endif %}
-    </div>
-
-  </div><!-- /.rd-left -->
-
-  <!-- ── RIGHT COLUMN ── -->
-  <div class="rd-right">
-
-    <!-- Decision panel -->
-    {% if req['status'] == 'pending' %}
-    <div class="panel-card decision-panel">
-      <div class="panel-card-head">
-        <h3>⚖️ Decision</h3>
-      </div>
-      <div style="padding:1.3rem">
-
-        <!-- APPROVE -->
-        <div class="decision-section approve-section">
-          <h4>✔ Approve &amp; Issue</h4>
-          <p class="td-muted" style="font-size:.84rem;margin:.4rem 0 .8rem">
-            Approving will immediately create a loan for this member.
-            {% if not req['book_available'] %}
-            <strong style="color:var(--orange)"> Warning: The book is currently on loan. Check it has been returned first.</strong>
-            {% endif %}
-          </p>
-          <form method="POST"
-                action="{{ url_for('lms.request_approve', req_id=req['id']) }}"
-                onsubmit="return confirm('Approve request {{ req.request_code }} and issue the book?')">
-            <div class="form-group">
-              <label>Due Date</label>
-              <input type="date" name="decision_note" class="form-control"
-                     value="{{ suggested_due }}" style="display:none">
-              <!-- repurpose decision_note as note below; due date is auto-calculated in route -->
-              <input type="text" name="decision_note" class="form-control"
-                     placeholder="Approval note (optional)">
-            </div>
-            <button type="submit" class="btn btn-primary btn-block"
-                    {% if not req['book_available'] %}
-                    style="background:#f97316;border-color:#f97316"
-                    {% endif %}>
-              ✔ Approve – Issue Book (Due: {{ suggested_due }})
-            </button>
-          </form>
-        </div>
-
-        <div class="decision-divider">or</div>
-
-        <!-- REJECT -->
-        <div class="decision-section reject-section">
-          <h4>✕ Reject</h4>
-          <p class="td-muted" style="font-size:.84rem;margin:.4rem 0 .8rem">
-            The member will be notified that their request was not approved.
-          </p>
-          <form method="POST"
-                action="{{ url_for('lms.request_reject', req_id=req['id']) }}">
-            <div class="form-group">
-              <label>Reason <small>(recommended)</small></label>
-              <textarea name="decision_note" class="form-control" rows="2"
-                        placeholder="e.g. Book not currently in collection, reserved for class use…"></textarea>
-            </div>
-            <button type="submit" class="btn btn-block"
-                    style="background:var(--red);color:#fff;border-color:var(--red)"
-                    onclick="return confirm('Reject this request?')">
-              ✕ Reject Request
-            </button>
-          </form>
-        </div>
-
-      </div>
-    </div>
-
-    {% else %}
-    <!-- Already decided -->
-    <div class="panel-card">
-      <div class="panel-card-head"><h3>⚖️ Decision</h3></div>
-      <div style="padding:1.2rem">
-        <table class="detail-table">
-          <tr><th>Status</th>
-              <td><span class="req-status-badge req-{{ req['status'] }}">{{ req['status'] }}</span></td>
-          </tr>
-          {% if req['decided_at'] %}
-          <tr><th>Decided</th><td>{{ req['decided_at'][:16] }}</td></tr>
-          {% endif %}
-          {% if req['decided_by_name'] %}
-          <tr><th>By</th><td>{{ req['decided_by_name'] }}</td></tr>
-          {% endif %}
-          {% if req['decision_note'] %}
-          <tr><th>Note</th><td>{{ req['decision_note'] }}</td></tr>
-          {% endif %}
-        </table>
-      </div>
-    </div>
-    {% endif %}
-
-    <!-- Queue for this book -->
-    {% if queue %}
-    <div class="panel-card" style="margin-top:1.2rem">
-      <div class="panel-card-head">
-        <h3>📋 Full Queue for This Book</h3>
-        <span class="count-badge">{{ queue|length }}</span>
-      </div>
-      <div class="table-wrap">
-        <table class="lms-table">
-          <thead><tr><th>#</th><th>Member</th><th>Requested</th></tr></thead>
-          <tbody>
-            {% for q_item in queue %}
-            <tr {% if q_item['id'] == req['id'] %}style="background:var(--brand-light)"{% endif %}>
-              <td><span class="queue-pos">{{ q_item['queue_position'] }}</span></td>
-              <td>
-                {{ q_item['full_name_en'] }}
-                <br><small class="td-muted">{{ q_item['member_code'] }}</small>
-              </td>
-              <td class="td-muted">{{ q_item['requested_at'][:10] }}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    </div>
-    {% endif %}
-
-    <!-- Back button -->
-    <div style="margin-top:1rem">
-      <a href="{{ url_for('lms.requests_queue') }}" class="btn btn-ghost">
-        ← Back to All Requests
-      </a>
-    </div>
-
-  </div><!-- /.rd-right -->
-
-</div><!-- /.rd-layout -->
-
-<style>
-.rd-layout { display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;align-items:start; }
-
-.decision-panel { border-top:3px solid var(--brand); }
-.decision-section { padding:.2rem 0; }
-.decision-section h4 { font-size:.9rem;font-weight:700;margin-bottom:.2rem; }
-.decision-divider { text-align:center;font-size:.8rem;color:var(--text-muted);padding:.8rem 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);margin:.8rem 0; }
-
-.avail-badge { font-size:.72rem;font-weight:700;padding:.2rem .65rem;border-radius:20px; }
-.avail-yes { background:#dcfce7;color:#166534; }
-.avail-no  { background:#fee2e2;color:#991b1b; }
-
-.queue-pos { display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--tint-indigo);color:var(--brand-dark);font-size:.8rem;font-weight:700; }
-
-.req-status-badge { display:inline-block;padding:.15rem .55rem;border-radius:20px;font-size:.72rem;font-weight:600; }
-.req-pending   { background:#fef9c3;color:#854d0e; }
-.req-fulfilled { background:#dcfce7;color:#166534; }
-.req-rejected  { background:#fee2e2;color:#991b1b; }
-.req-cancelled { background:#f1f5f9;color:#64748b; }
-.req-approved  { background:#dbeafe;color:#1e40af; }
-
-.requester-summary { display:flex;align-items:center;gap:.9rem;padding:.8rem;background:var(--bg);border-radius:var(--radius);border:1px solid var(--border); }
-.rs-avatar { width:38px;height:38px;border-radius:50%;background:var(--brand);color:#fff;font-size:1rem;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0; }
-.rs-name { font-weight:600;font-size:.9rem; }
-.rs-name-am { font-size:.78rem;color:var(--text-muted); }
-.rs-code { font-size:.75rem;color:var(--text-muted); }
-
-@media (max-width:900px) { .rd-layout { grid-template-columns:1fr; } }
-</style>
+<div class="panel"><h2>{{ req.full_name }}'s borrowing history</h2>
+  <table>
+    <thead><tr><th>Book</th><th>Borrowed</th><th>Due</th><th>Returned</th><th>On time</th></tr></thead>
+    <tbody>
+    {% for l in history %}
+      <tr><td>{{ l.title }}</td><td>{{ l.borrowed_at }}</td><td>{{ l.due_at }}</td>
+          <td>{{ l.returned_at or '—' }}</td>
+          <td>{% if l.returned_at %}
+              <span class="tag {{ 'ok' if l.returned_at <= l.due_at else 'bad' }}">{{ 'Yes' if l.returned_at <= l.due_at else 'Late' }}</span>
+              {% else %}<span class="tag">Open</span>{% endif %}</td></tr>
+    {% else %}<tr><td class="hint" colspan="5">No history.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p><a href="{{ url_for('lms.member_detail', mid=req.member_id) }}">Full member profile →</a></p>
+</div>
 {% endblock %}

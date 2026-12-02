@@ -1,131 +1,36 @@
 {% extends 'base.html' %}
-{% block title %}{{ t('members_list') }} – {{ t('library') }}{% endblock %}
-
+{% block title %}Members{% endblock %}
 {% block content %}
-<div class="page-header">
-  <div>
-    <h1>{{ t('members_list') }}</h1>
-    <p class="page-sub amharic" style="font-size:var(--fs-sm)">{{ t('members_list') }}</p>
-  </div>
-  <div class="page-actions">
-    <button class="btn btn-primary" data-modal-open="modal-add-member">
-      + {{ t('add_member') }}
-    </button>
-    <a href="{{ url_for('lms.reports_export', report_type='members') }}"
-       class="btn btn-outline">↓ {{ t('export_csv') }}</a>
+<div class="page-head"><h1>Members ({{ total }})</h1>
+  <div class="actions">
+    <a class="btn" href="{{ url_for('lms.member_new') }}">+ Add member</a>
+    <a class="btn ghost" style="width:auto" href="{{ url_for('lms.member_import') }}">Import Excel</a>
+    <a class="btn ghost" style="width:auto" href="{{ url_for('lms.member_template') }}">Template</a>
   </div>
 </div>
-
-<form class="filter-bar" method="GET">
-  <input type="text" name="q" value="{{ q }}" class="form-control search-input"
-         placeholder="{{ t('search_members') }}">
-  <select name="status" class="form-control">
-    <option value="">{{ t('all_statuses_m') }}</option>
-    <option value="active"    {% if status == 'active'    %}selected{% endif %}>{{ t('status_active_m') }}</option>
-    <option value="suspended" {% if status == 'suspended' %}selected{% endif %}>{{ t('status_susp') }}</option>
-    <option value="inactive"  {% if status == 'inactive'  %}selected{% endif %}>{{ t('status_inactive') }}</option>
-  </select>
-  <button type="submit" class="btn btn-primary">{{ t('search') }}</button>
-  <a href="{{ url_for('lms.members') }}" class="btn btn-ghost">{{ t('clear') }}</a>
+<form class="searchbar">
+  <input name="q" value="{{ q }}" placeholder="Search name, code, phone, address…">
+  <select name="status"><option value="">Any status</option>
+    {% for st in ['active','suspended','inactive'] %}
+    <option value="{{ st }}" {{ 'selected' if status == st }}>{{ st }}</option>
+    {% endfor %}</select>
+  <button class="btn" type="submit">Search</button>
 </form>
-
-<div class="it-wrap">
-  <div class="it-toolbar">
-    <span class="it-title">{{ t('members_list') }}</span>
-    <span class="it-count">{{ total }} {{ t('results') }}</span>
-  </div>
-
-  <div style="overflow-x:auto">
-    <table class="it-table">
-      <thead>
-        <tr>
-          <th>{{ t('member_code') }}</th>
-          <th>{{ t('full_name_en') }} / {{ t('full_name_am') }}</th>
-          <th>{{ t('phone') }}</th>
-          <th>{{ t('address') }}</th>
-          <th>{{ t('joined_on') }}</th>
-          <th>{{ t('member_status') }}</th>
-          <th class="no-sort">{{ t('actions') }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for m in members %}
-        <tr data-href="{{ url_for('lms.members_detail', mid=m['id']) }}">
-          <td class="col-code">{{ m['member_code'] }}</td>
-          <td>
-            <div class="cell-main">{{ m['full_name_en'] }}</div>
-            {% if m['full_name_am'] %}
-            <div class="cell-sub amharic">{{ m['full_name_am'] }}</div>
-            {% endif %}
-          </td>
-          <td class="col-muted">{{ m['phone'] or '—' }}</td>
-          <td class="col-muted">{{ (m['community_or_address'] or '—')[:30] }}</td>
-          <td class="col-muted">{{ m['joined_on'][:10] }}</td>
-          <td>
-            {% set sc = {'active':'green','suspended':'yellow','inactive':'gray'} %}
-            <span class="spill spill-{{ sc.get(m['member_status'],'gray') }}">
-              {{ t('status_' + ('active_m' if m['member_status'] == 'active' else ('susp' if m['member_status'] == 'suspended' else 'inactive'))) }}
-            </span>
-          </td>
-          <td class="col-action">
-            <a href="{{ url_for('lms.members_detail', mid=m['id']) }}" class="btn-sm"
-               onclick="event.stopPropagation()">{{ t('view') }}</a>
-            <a href="{{ url_for('lms.members_edit', mid=m['id']) }}" class="btn-sm btn-sm-edit"
-               onclick="event.stopPropagation()">{{ t('edit') }}</a>
-          </td>
-        </tr>
-        {% else %}
-        <tr><td colspan="7">
-          <div class="it-empty">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-            {{ t('no_results') }}
-          </div>
-        </td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-
-  <div class="it-pagination">
-    <span>{{ t('page') }} {{ page }} {{ t('of') }} {{ pages }} &nbsp;·&nbsp; {{ total }} {{ t('results') }}</span>
-    <div class="pages">
-      {% if page > 1 %}
-      <a href="?q={{ q }}&status={{ status }}&page={{ page-1 }}" class="ppage">‹</a>
-      {% endif %}
-      {% for p in range([1, page-2]|max, [pages, page+2]|min + 1) %}
-      <a href="?q={{ q }}&status={{ status }}&page={{ p }}"
-         class="ppage {% if p == page %}active{% endif %}">{{ p }}</a>
-      {% endfor %}
-      {% if page < pages %}
-      <a href="?q={{ q }}&status={{ status }}&page={{ page+1 }}" class="ppage">›</a>
-      {% endif %}
-    </div>
-  </div>
-</div>
-
-<!-- ══ ADD MEMBER MODAL ═══════════════════════════════════════ -->
-<div class="modal-backdrop" id="modal-add-member">
-  <div class="modal modal-lg">
-    <div class="modal-header">
-      <h2>👤 {{ t('add_member') }} <span class="amharic" style="font-size:.85em;font-weight:400">— {{ t('add_member') }}</span></h2>
-      <button class="modal-close" data-modal-close="modal-add-member">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="alert alert-info" style="margin-bottom:1rem;font-size:var(--fs-sm)">
-        <strong>ℹ</strong> When you register a member, a login account is automatically created.
-        The <strong>username</strong> will be the member code (lowercase) and the
-        <strong>default password</strong> will be the member code. Give these to the member.
-        <br><span class="amharic" style="font-size:.9em">አባሉን ሲያስመዘግቡ፣ ሥርዓቱ ራሱ የግቤት መለያ ይፈጥራል። የተጠቃሚ ስሙ የአባሉ ቁጥር ሲሆን የሚስጥር ቁልፉም የአባሉ ቁጥር ነው።</span>
-      </div>
-      <form method="POST" action="{{ url_for('lms.members_new') }}" id="addMemberForm">
-        {% include 'lms/_member_form_fields.html' with context %}
-      </form>
-    </div>
-    <div class="modal-footer">
-      <button type="submit" form="addMemberForm" class="btn btn-primary">{{ t('save') }}</button>
-      <button class="btn btn-ghost" data-modal-close="modal-add-member">{{ t('cancel') }}</button>
-    </div>
-  </div>
-</div>
-
+<table>
+  <thead><tr><th>Code</th><th>Name</th><th>Phone</th><th>Status</th><th>Active loans</th></tr></thead>
+  <tbody>
+  {% for m in members %}
+    <tr>
+      <td><a href="{{ url_for('lms.member_detail', mid=m.id) }}">{{ m.member_code }}</a></td>
+      <td><a href="{{ url_for('lms.member_detail', mid=m.id) }}">{{ m.full_name }}</a></td>
+      <td>{{ m.phone }}</td>
+      <td><span class="tag {{ 'ok' if m.status == 'active' else 'bad' }}">{{ m.status }}</span></td>
+      <td>{{ m.active_loans }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="hint">No members found.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include 'partials/pagination.html' %}
 {% endblock %}

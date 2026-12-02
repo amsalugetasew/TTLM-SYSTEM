@@ -1,91 +1,39 @@
-# Sera Community Management System (CMS)
+# Community Library Management System
 
-A bilingual (English + Amharic) local-network web application for community management.
+A simple, one-click library system on PostgreSQL (Neon).
 
-**Current active module:** Library Management System (LMS)
-**Technology:** Python · Flask · SQLite · HTML/CSS · JavaScript
+## Run
 
----
-
-## Quick Start
-
-```bash
-# 1. Install dependencies
-pip install flask werkzeug
-
-# 2. Run the development server
+```
+pip install -r requirements.txt
 python run.py
 ```
 
-Open **http://localhost:5000** in your browser.
+Open http://127.0.0.1:5000 — the first login is **admin / admin123** and you
+must set a new password immediately.
 
----
+## How it works
 
-## Default Login
+- **Members & books** can be added one-by-one or imported from Excel
+  (`.xlsx`). Import matches on the member/book code: existing records are
+  never duplicated; empty fields in the system are filled from the Excel
+  value; new records are created.
+- Every new member gets username = member code, default password = member
+  code, and must change the password at first login.
+- **Borrowers** (members) log in, browse the catalogue with availability,
+  request books, follow request status, and see their loan history and
+  on-time performance.
+- **Librarians** review requests with each member's performance %, a
+  suggestion, and history; approving an request issues the loan with the
+  date the member took the book, an adjustable due date and per-day fine.
+- Due dates and fines are adjustable per loan; the overdue view shows
+  accruing fines to support auditing.
+- **Reports** cover day / week / month / quarter / year and custom ranges,
+  with top-10 borrowed books, top-10 borrowers (with performance %) and
+  top-10 requested books — each as a chart + table card.
 
-| Username | Password  | Role  |
-|----------|-----------|-------|
-| admin    | admin123  | Admin |
+## Config
 
-**Change this password immediately after first login.**
-
----
-
-## Project Structure
-
-```
-community-management-system/
-├── run.py                   ← Start the server
-├── config.py                ← Configuration
-├── requirements.txt
-├── app/
-│   ├── __init__.py          ← App factory
-│   ├── database.py          ← SQLite init & helpers
-│   ├── helpers.py           ← Decorators, audit, utilities
-│   ├── core/routes.py       ← CMS home, admin, settings
-│   ├── auth/routes.py       ← Login, logout, account
-│   ├── lms/routes.py        ← Library module
-│   ├── sms/routes.py        ← Coming-soon placeholder
-│   ├── tms/routes.py        ← Coming-soon placeholder
-│   ├── templates/           ← Jinja2 HTML templates
-│   └── static/css/main.css  ← All styles
-│           js/main.js       ← Interactivity
-├── instance/cms.db          ← SQLite database (auto-created)
-└── backups/                 ← Database backups
-```
-
----
-
-## Module Status
-
-| Module | Status        | Route  |
-|--------|---------------|--------|
-| LMS    | ✅ Active     | /lms/  |
-| SMS    | 🔜 Coming Soon| /sms/  |
-| TMS    | 🔜 Coming Soon| /tms/  |
-
----
-
-## Roles
-
-| Role       | Access                                 |
-|------------|----------------------------------------|
-| admin      | Full platform + LMS                    |
-| lms_admin  | Full LMS access                        |
-| librarian  | Books, members, borrow, return         |
-| viewer     | Read-only LMS access                   |
-
----
-
-## Local Network Deployment
-
-1. Run on the library server computer
-2. Access from any device on the same Wi-Fi: `http://<server-ip>:5000`
-3. No internet required for core functions
-
----
-
-## Backups
-
-Back up the `instance/cms.db` file regularly.
-Keep a copy on a separate drive and test restores.
+`DATABASE_URL` (Neon Postgres) and `SECRET_KEY` are read from the
+environment. Defaults live in `config.py` — override `DATABASE_URL` in
+production and rotate the Neon password if it was ever committed.

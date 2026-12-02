@@ -1,17 +1,28 @@
 import os
-import secrets
+from urllib.parse import urlparse
 
-BASE_DIR = os.path.abspath(os.path.dirname(__file__))
+
+def _parse_db_url(url):
+    p = urlparse(url)
+    return {
+        'HOST': p.hostname,
+        'PORT': p.port or 5432,
+        'NAME': p.path.lstrip('/'),
+        'USER': p.username,
+        'PASSWORD': p.password,
+        'SSL': 'sslmode=require' in (url or ''),
+    }
+
 
 class Config:
-    SECRET_KEY = os.environ.get('SECRET_KEY') or secrets.token_hex(32)
-    DATABASE_PATH = os.path.join(BASE_DIR, 'instance', 'cms.db')
-    BACKUP_DIR = os.path.join(BASE_DIR, 'backups')
-    DEFAULT_LANGUAGE = 'en'
-    # LMS defaults
-    LMS_LOAN_PERIOD_DAYS = 14
-    LMS_MAX_ACTIVE_LOANS = 3
-    LMS_DUE_SOON_DAYS = 2
-    LMS_BOOK_PREFIX = 'B'
-    LMS_MEMBER_PREFIX = 'M'
-    LMS_LOAN_PREFIX = 'L'
+    # Set SECRET_KEY in the environment for stable sessions across restarts.
+    SECRET_KEY = os.environ.get('SECRET_KEY', 'change-me-in-production')
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+    MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB upload limit
+
+    DB_URL = os.environ.get(
+        'DATABASE_URL',
+        'postgresql://neondb_owner:npg_gNoc1rj2QElk@ep-proud-dust-bdaj457n-pooler.'
+        'c-8.us-east-2.aws.neon.tech/Library_mgt_System?sslmode=require',
+    )
+    DB = _parse_db_url(DB_URL)

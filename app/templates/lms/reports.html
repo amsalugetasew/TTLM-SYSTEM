@@ -1,141 +1,99 @@
 {% extends 'base.html' %}
-{% block title %}Reports – Library{% endblock %}
-{% block header_module %}📚 Library – Reports{% endblock %}
-
+{% block title %}Reports{% endblock %}
 {% block content %}
-<div class="page-header">
-  <h1>Library Reports</h1>
-  <nav class="breadcrumb">
-    <a href="{{ url_for('lms.dashboard') }}">Library</a> › Reports
-  </nav>
-  <div class="page-actions">
-    <a href="javascript:window.print()" class="btn btn-ghost">🖨 Print</a>
-  </div>
-</div>
+<h1>Reports</h1>
 
-<!-- Report nav tabs -->
-<div class="report-tabs">
-  {% for r_code, r_label in [('summary','Summary'),('inventory','Inventory'),('overdue','Overdue'),('circulation','Circulation')] %}
-  <a href="{{ url_for('lms.reports', report=r_code) }}"
-     class="rtab {% if report == r_code %}active{% endif %}">{{ r_label }}</a>
+<div class="period-tabs">
+  {% for p, label in [('today','Today'), ('week','7 days'), ('month','This month'), ('quarter','This quarter'), ('year','This year')] %}
+  <a class="{{ 'active' if period == p }}" href="{{ url_for('lms.reports', period=p) }}">{{ label }}</a>
   {% endfor %}
+  <a class="{{ 'active' if period == 'custom' }}" href="#">Custom range</a>
 </div>
 
-<!-- ── Summary ──────────────────────────────────────────────────────── -->
-{% if report == 'summary' %}
-<div class="stats-grid">
-  <div class="stat-card"><div class="stat-icon">📚</div><div class="stat-body"><div class="stat-num">{{ data.stats.total }}</div><div class="stat-lbl">Total Copies</div></div></div>
-  <div class="stat-card green"><div class="stat-icon">✅</div><div class="stat-body"><div class="stat-num">{{ data.stats.active - data.stats.borrowed }}</div><div class="stat-lbl">Available</div></div></div>
-  <div class="stat-card blue"><div class="stat-icon">📤</div><div class="stat-body"><div class="stat-num">{{ data.stats.borrowed }}</div><div class="stat-lbl">Borrowed</div></div></div>
-  <div class="stat-card red"><div class="stat-icon">⚠️</div><div class="stat-body"><div class="stat-num">{{ data.stats.overdue }}</div><div class="stat-lbl">Overdue</div></div></div>
-  <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-body"><div class="stat-num">{{ data.stats.members }}</div><div class="stat-lbl">Active Members</div></div></div>
-  <div class="stat-card orange"><div class="stat-icon">🚫</div><div class="stat-body"><div class="stat-num">{{ data.stats.lost }}</div><div class="stat-lbl">Lost/Damaged</div></div></div>
-</div>
-
-<div class="report-two-col">
-  <div class="report-section">
-    <h3>Books by Category</h3>
-    <table class="data-table">
-      <thead><tr><th>Category</th><th>Copies</th></tr></thead>
-      <tbody>
-        {% for row in data.by_cat %}
-        <tr><td>{{ row['name_en'] }}</td><td>{{ row['cnt'] }}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  <div class="report-section">
-    <h3>Most Borrowed Books</h3>
-    <table class="data-table">
-      <thead><tr><th>Book</th><th>Loans</th></tr></thead>
-      <tbody>
-        {% for row in data.top_books %}
-        <tr><td>{{ row['book_code'] }} – {{ row['title_en'][:40] }}</td><td>{{ row['loan_count'] }}</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</div>
-
-<!-- ── Inventory ────────────────────────────────────────────────────── -->
-{% elif report == 'inventory' %}
-<div class="report-toolbar">
-  <a href="{{ url_for('lms.reports_export', report_type='inventory') }}" class="btn btn-outline">↓ Export CSV</a>
-</div>
-<div class="table-responsive">
-  <table class="data-table">
-    <thead>
-      <tr><th>Code</th><th>Title</th><th>Author</th><th>Category</th><th>Shelf</th><th>Status</th><th>Language</th></tr>
-    </thead>
-    <tbody>
-      {% for b in data.books %}
-      <tr>
-        <td><code>{{ b['book_code'] }}</code></td>
-        <td>{{ b['title_en'] }}<br><small class="amharic">{{ b['title_am'] }}</small></td>
-        <td>{{ b['author'] }}</td>
-        <td>{{ b['cat_name'] or '—' }}</td>
-        <td>{{ b['shelf_name'] or '—' }}</td>
-        <td><span class="badge badge-{{ 'green' if b['copy_status'] == 'active' else 'red' }}">{{ b['copy_status'] }}</span></td>
-        <td>{{ b['language'] }}</td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-
-<!-- ── Overdue ──────────────────────────────────────────────────────── -->
-{% elif report == 'overdue' %}
-<div class="report-toolbar">
-  <a href="{{ url_for('lms.reports_export', report_type='overdue') }}" class="btn btn-outline">↓ Export CSV</a>
-</div>
-{% if data.loans %}
-<table class="data-table">
-  <thead>
-    <tr><th>Loan</th><th>Book</th><th>Member</th><th>Phone</th><th>Due</th><th>Days</th></tr>
-  </thead>
-  <tbody>
-    {% for l in data.loans %}
-    <tr class="overdue-row">
-      <td><code>{{ l['loan_code'] }}</code></td>
-      <td>{{ l['book_code'] }} – {{ l['title_en'][:30] }}</td>
-      <td>{{ l['full_name_en'] }} ({{ l['member_code'] }})</td>
-      <td>{{ l['phone'] or '—' }}</td>
-      <td>{{ l['due_at'][:10] }}</td>
-      <td>{{ l['days_overdue']|int }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% else %}
-<p class="empty-msg">No overdue loans.</p>
-{% endif %}
-
-<!-- ── Circulation ──────────────────────────────────────────────────── -->
-{% elif report == 'circulation' %}
-<form class="filter-bar" method="GET">
-  <input type="hidden" name="report" value="circulation">
-  <label>From: <input type="date" name="from" value="{{ data.date_from }}" class="form-control inline-date"></label>
-  <label>To: <input type="date" name="to" value="{{ data.date_to }}" class="form-control inline-date"></label>
-  <button type="submit" class="btn btn-primary">Filter</button>
+<form class="searchbar" style="max-width:520px">
+  <input type="date" name="from" value="{{ start }}" required>
+  <input type="date" name="to" value="{{ end }}" required>
+  <input type="hidden" name="period" value="custom">
+  <button class="btn" type="submit">Apply range</button>
 </form>
-<div class="results-info">{{ data.loans|length }} loan(s) in range</div>
-<table class="data-table">
-  <thead>
-    <tr><th>Loan</th><th>Book</th><th>Member</th><th>Issued</th><th>Due</th><th>Returned</th></tr>
-  </thead>
-  <tbody>
-    {% for l in data.loans %}
-    <tr>
-      <td><code>{{ l['loan_code'] }}</code></td>
-      <td>{{ l['book_code'] }} – {{ l['title_en'][:30] }}</td>
-      <td>{{ l['full_name_en'] }}</td>
-      <td>{{ l['borrowed_at'][:10] }}</td>
-      <td>{{ l['due_at'][:10] }}</td>
-      <td>{{ l['returned_at'][:10] if l['returned_at'] else '—' }}</td>
-    </tr>
-    {% endfor %}
-  </tbody>
-</table>
-{% endif %}
+<p class="hint">Range: {{ start }} → {{ end }}</p>
 
+<div class="cards">
+  <div class="stat"><div class="n">{{ summary.loans }}</div><div class="l">Loans issued</div></div>
+  <div class="stat ok"><div class="n">{{ summary.returns }}</div><div class="l">Books returned</div></div>
+  <div class="stat ok"><div class="n">{{ summary.on_time }}</div><div class="l">On-time returns</div></div>
+  <div class="stat bad"><div class="n">{{ summary.overdue_returns }}</div><div class="l">Late returns</div></div>
+  <div class="stat"><div class="n">{{ summary.requests }}</div><div class="l">Borrow requests</div></div>
+  <div class="stat"><div class="n">{{ summary.new_members }}</div><div class="l">New members</div></div>
+  <div class="stat warn"><div class="n">{{ '%.2f'|format(summary.fines) }}</div><div class="l">Fines collected</div></div>
+</div>
+
+<div class="report-card">
+  <h3>Loans per day</h3>
+  <div class="chart-box"><canvas id="chPerDay"></canvas></div>
+</div>
+
+<div class="report-card">
+  <h3>Top 10 borrowed books</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+    <div class="chart-box"><canvas id="chTopBooks"></canvas></div>
+    <table>
+      <thead><tr><th>Book</th><th>Category</th><th>Times borrowed</th></tr></thead>
+      <tbody>
+      {% for b in top_books %}
+      <tr><td>{{ b.title }}<br><span class="hint">{{ b.book_code }}</span></td>
+          <td>{{ b.category }}</td><td><b>{{ b.loans }}</b></td></tr>
+      {% else %}<tr><td colspan="3" class="hint">No loans in this range.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="report-card">
+  <h3>Top 10 borrowers</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+    <div class="chart-box"><canvas id="chTopBorrowers"></canvas></div>
+    <table>
+      <thead><tr><th>Member</th><th>Loans</th><th>On-time</th><th>Performance</th></tr></thead>
+      <tbody>
+      {% for m in top_borrowers %}
+      <tr><td>{{ m.full_name }}<br><span class="hint">{{ m.member_code }}</span></td>
+          <td><b>{{ m.loans }}</b></td>
+          <td>{{ m.ontime }}{% if m.overdue_now %} <span class="tag bad">{{ m.overdue_now }} overdue</span>{% endif %}</td>
+          <td>{% if m.pct is not none %}
+              <span class="tag {{ 'ok' if m.pct >= 85 else ('warn' if m.pct >= 60 else 'bad') }}">{{ m.pct }}%</span>
+              {% else %}—{% endif %}</td></tr>
+      {% else %}<tr><td colspan="4" class="hint">No borrowers in this range.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="report-card">
+  <h3>Top 10 requested books</h3>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+    <div class="chart-box"><canvas id="chTopRequested"></canvas></div>
+    <table>
+      <thead><tr><th>Book</th><th>Requests</th><th>Fulfilled</th></tr></thead>
+      <tbody>
+      {% for b in top_requested %}
+      <tr><td>{{ b.title }}<br><span class="hint">{{ b.book_code }}</span></td>
+          <td><b>{{ b.requests }}</b></td><td>{{ b.approved }}</td></tr>
+      {% else %}<tr><td colspan="3" class="hint">No requests in this range.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+  var perDay = {{ per_day_json | safe }};
+  lineChart('chPerDay', perDay.map(r => r.d), perDay.map(r => r.n));
+  var books = {{ books_json | safe }};
+  barChart('chTopBooks', books.map(b => b.title.slice(0, 22)), books.map(b => b.loans));
+  var borrowers = {{ borrowers_json | safe }};
+  barChart('chTopBorrowers', borrowers.map(m => m.full_name), borrowers.map(m => m.loans));
+  var requested = {{ requested_json | safe }};
+  barChart('chTopRequested', requested.map(b => b.title.slice(0, 22)), requested.map(b => b.requests));
+</script>
 {% endblock %}

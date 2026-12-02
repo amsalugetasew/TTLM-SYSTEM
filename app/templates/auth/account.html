@@ -1,61 +1,17 @@
 {% extends 'base.html' %}
-{% block title %}My Account – ጽርሐ ጽዮን {% endblock %}
-{% block header_module %}My Account{% endblock %}
-
+{% block title %}My profile{% endblock %}
 {% block content %}
-<div class="page-header">
-  <h1>My Account</h1>
-  <nav class="breadcrumb"><a href="{{ url_for('core.dashboard') }}">Dashboard</a> › Account</nav>
+<h1>My profile</h1>
+<div class="panel" style="max-width:480px">
+  <form method="post">
+    <div class="field"><label>Display name</label>
+      <input name="display_name" value="{{ user.display_name }}" required></div>
+    <div class="field"><label>Username</label>
+      <input value="{{ user.username }}" disabled></div>
+    <div class="field"><label>Role</label>
+      <input value="{{ user.role }}" disabled></div>
+    <button class="btn" type="submit">Save</button>
+  </form>
 </div>
-
-<div class="form-section-grid">
-  <!-- Profile -->
-  <div class="form-card">
-    <h3>Profile</h3>
-    <form method="POST">
-      <input type="hidden" name="action" value="update_profile">
-      <div class="form-group">
-        <label>Username</label>
-        <input type="text" class="form-control" value="{{ user['username'] }}" disabled>
-      </div>
-      <div class="form-group">
-        <label for="display_name">Display Name</label>
-        <input type="text" id="display_name" name="display_name"
-               class="form-control" value="{{ user['display_name'] }}" required>
-      </div>
-      <div class="form-group">
-        <label for="lang">Preferred Language</label>
-        <select id="lang" name="lang" class="form-control">
-          <option value="en" {% if user['preferred_lang'] == 'en' %}selected{% endif %}>English</option>
-          <option value="am" {% if user['preferred_lang'] == 'am' %}selected{% endif %}>አማርኛ</option>
-        </select>
-      </div>
-      <button type="submit" class="btn btn-primary">Save Profile</button>
-    </form>
-  </div>
-
-  <!-- Password -->
-  <div class="form-card">
-    <h3>Change Password</h3>
-    <form method="POST">
-      <input type="hidden" name="action" value="change_password">
-      <div class="form-group">
-        <label for="current_password">Current Password</label>
-        <input type="password" id="current_password" name="current_password"
-               class="form-control" required>
-      </div>
-      <div class="form-group">
-        <label for="new_password">New Password</label>
-        <input type="password" id="new_password" name="new_password"
-               class="form-control" required minlength="6">
-      </div>
-      <div class="form-group">
-        <label for="confirm_password">Confirm New Password</label>
-        <input type="password" id="confirm_password" name="confirm_password"
-               class="form-control" required>
-      </div>
-      <button type="submit" class="btn btn-primary">Change Password</button>
-    </form>
-  </div>
-</div>
+<p class="hint">To change your password, log out and use “Forgot/default password” flow — or ask the admin to reset it.</p>
 {% endblock %}

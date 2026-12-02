@@ -1,113 +1,135 @@
-from functools import wraps
-from flask import session, redirect, url_for, request, abort
+import functools
+import re
+from datetime import date, datetime
+from flask import session, redirect, url_for, request, abort, g
+
+from app import db as _db
 
 
-def login_required(f):
-    @wraps(f)
-    def decorated(*args, **kwargs):
+def current_user():
+    if 'user_id' not in session:
+        return None
+    if 'user' not in g:
+        g.user = _db.one(
+            'SELECT id, username, display_name, role, must_change_password '
+            'FROM users WHERE id = %s', (session['user_id'],))
+    return g.user
+
+
+def is_staff():
+    u = current_user()
+    return bool(u and u['role'] in ('admin', 'librarian'))
+
+
+def login_required(view):
+    @functools.wraps(view)
+    def wrapped(*a, **kw):
         if 'user_id' not in session:
-            return redirect(url_for('auth.login', next=request.url, module=request.blueprint or ''))
-        return f(*args, **kwargs)
-    return decorated
+            return redirect(url_for('auth.login', next=request.path))
+        return view(*a, **kw)
+    return wrapped
 
 
-def role_required(*roles):
-    def decorator(f):
-        @wraps(f)
-        def decorated(*args, **kwargs):
-            if 'user_id' not in session:
-                return redirect(url_for('auth.login', next=request.url))
-            if session.get('user_role') not in roles:
-                abort(403)
-            return f(*args, **kwargs)
-        return decorated
-    return decorator
-
-
-def lms_access_required(f):
-    """Requires login + (admin or lms_admin or librarian)."""
-    @wraps(f)
-    def decorated(*args, **kwargs):
+def staff_required(view):
+    @functools.wraps(view)
+    def wrapped(*a, **kw):
         if 'user_id' not in session:
-            return redirect(url_for('auth.login', next=request.url, module='LMS'))
-        role = session.get('user_role', '')
-        if role not in ('admin', 'lms_admin', 'librarian'):
+            return redirect(url_for('auth.login', next=request.path))
+        if not is_staff():
             abort(403)
-        return f(*args, **kwargs)
-    return decorated
+        return view(*a, **kw)
+    return wrapped
 
 
-def lms_write_required(f):
-    """Requires login + (admin or lms_admin or librarian)."""
-    @wraps(f)
-    def decorated(*args, **kwargs):
+def admin_required(view):
+    @functools.wraps(view)
+    def wrapped(*a, **kw):
         if 'user_id' not in session:
-            return redirect(url_for('auth.login', next=request.url, module='LMS'))
-        role = session.get('user_role', '')
-        if role not in ('admin', 'lms_admin', 'librarian'):
+            return redirect(url_for('auth.login', next=request.path))
+        u = current_user()
+        if not u or u['role'] != 'admin':
             abort(403)
-        return f(*args, **kwargs)
-    return decorated
+        return view(*a, **kw)
+    return wrapped
 
 
-def borrower_required(f):
-    """Requires login + borrower role (or staff who can also use borrower portal)."""
-    @wraps(f)
-    def decorated(*args, **kwargs):
-        if 'user_id' not in session:
-            return redirect(url_for('auth.login', next=request.url, module='LMS'))
-        role = session.get('user_role', '')
-        if role not in ('borrower', 'admin', 'lms_admin', 'librarian'):
-            abort(403)
-        return f(*args, **kwargs)
-    return decorated
+def log_audit(action, record_type='', record_id='', detail=''):
+    _db.execute(
+        'INSERT INTO audit_logs (actor_id, action, record_type, record_id, detail) '
+        'VALUES (%s, %s, %s, %s, %s)',
+        (session.get('user_id'), action, record_type, str(record_id), detail))
+    _db.commit()
 
 
-def is_staff(role):
-    """True for roles that manage the library (not borrowers)."""
-    return role in ('admin', 'lms_admin', 'librarian')
+def next_code(table, code_col, prefix):
+    """Sequential code like B00001, safe enough for a small library."""
+    row = _db.one(
+        f'SELECT {code_col} AS c FROM {table} ORDER BY id DESC LIMIT 1')
+    n = 1
+    if row and row['c']:
+        m = re.search(r'(\d+)$', str(row['c']))
+        if m:
+            n = int(m.group(1)) + 1
+    return f'{prefix}{n:05d}'
 
 
-def admin_required(f):
-    @wraps(f)
-    def decorated(*args, **kwargs):
-        if 'user_id' not in session:
-            return redirect(url_for('auth.login', next=request.url))
-        if session.get('user_role') not in ('admin',):
-            abort(403)
-        return f(*args, **kwargs)
-    return decorated
+def parse_int(v, default=None):
+    try:
+        return int(str(v).strip())
+    except (TypeError, ValueError, AttributeError):
+        return default
 
 
-def log_audit(db, module, actor_id, action, record_type=None, record_id=None, detail=None):
-    db.execute(
-        '''INSERT INTO audit_logs (module, actor_id, action, record_type, record_id, detail)
-           VALUES (?,?,?,?,?,?)''',
-        (module, actor_id, action, record_type, record_id, detail)
-    )
+def parse_float(v, default=None):
+    try:
+        return float(str(v).strip())
+    except (TypeError, ValueError, AttributeError):
+        return default
 
 
-def next_code(db, table, code_col, prefix, digits=5):
-    """Generate next sequential code like B00001."""
-    row = db.execute(
-        f"SELECT {code_col} FROM {table} ORDER BY id DESC LIMIT 1"
-    ).fetchone()
-    if row and row[0] and row[0].startswith(prefix):
+def parse_date(v, default=None):
+    """Parse a date from a string (several formats) or datetime/date value."""
+    if v is None:
+        return default
+    if isinstance(v, datetime):
+        return v.date()
+    if isinstance(v, date):
+        return v
+    t = str(v).strip()
+    if not t:
+        return default
+    for fmt in ('%Y-%m-%d', '%d/%m/%Y', '%m/%d/%Y', '%d-%m-%Y', '%Y/%m/%d',
+                '%d.%m.%Y', '%d %b %Y', '%d %B %Y'):
         try:
-            n = int(row[0][len(prefix):]) + 1
+            return datetime.strptime(t, fmt).date()
         except ValueError:
-            n = 1
-    else:
-        n = 1
-    return f"{prefix}{str(n).zfill(digits)}"
+            continue
+    try:
+        d = datetime.strptime(t, '%Y-%m-%d %H:%M:%S')
+        return d.date()
+    except ValueError:
+        return default
 
 
-def paginate_query(db, sql, params, page, per_page=25):
-    """Return (rows, total, pages) for a given SQL query."""
-    count_sql = f"SELECT COUNT(*) FROM ({sql})"
-    total = db.execute(count_sql, params).fetchone()[0]
-    offset = (page - 1) * per_page
-    rows = db.execute(f"{sql} LIMIT ? OFFSET ?", list(params) + [per_page, offset]).fetchall()
-    import math
-    pages = max(1, math.ceil(total / per_page))
-    return rows, total, pages
+def excel_cell(v):
+    """Normalize an openpyxl cell value to a clean string or None."""
+    if v is None:
+        return None
+    if isinstance(v, (datetime, date)):
+        return v
+    s = str(v).strip()
+    return s if s else None
+
+
+def s(v):
+    """Value to a non-empty stripped string or None."""
+    if v is None:
+        return None
+    s_ = str(v).strip()
+    return s_ or None
+
+
+def page_args(default_per=25):
+    page = max(1, parse_int(request.args.get('page'), 1) or 1)
+    per = parse_int(request.args.get('per'), default_per) or default_per
+    return page, per, (page - 1) * per

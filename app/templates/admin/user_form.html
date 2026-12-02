@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'New user' if action == 'new' else 'Edit user' }}{% endblock %}
+{% block content %}
+<h1>{{ 'New user' if action == 'new' else 'Edit user' }}</h1>
+<div class="panel" style="max-width:520px">
+  <form method="post">
+    <div class="form-grid">
+      <div class="field"><label>Display name</label>
+        <input name="display_name" value="{{ user.display_name or '' }}" required></div>
+      <div class="field"><label>Username</label>
+        <input name="username" value="{{ user.username or '' }}" required {% if action == 'edit' %}disabled{% endif %}></div>
+      <div class="field"><label>Role</label>
+        <select name="role">
+          {% for r in ['librarian', 'admin', 'member'] %}
+          <option value="{{ r }}" {{ 'selected' if user and user.role == r }}>{{ r }}</option>
+          {% endfor %}
+        </select></div>
+      {% if action == 'edit' %}
+      <div class="field"><label>Active</label>
+        <select name="is_active">
+          <option value="1" {{ 'selected' if user.is_active }}>Yes</option>
+          <option value="" {{ 'selected' if not user.is_active }}>No</option>
+        </select></div>
+      {% endif %}
+      {% if action == 'new' %}
+      <div class="field" style="grid-column:1/-1"><label>Password</label>
+        <input name="password" type="password" required></div>
+      {% else %}
+      <div class="field" style="grid-column:1/-1"><label>New password (leave blank to keep)</label>
+        <input name="new_password" type="password"></div>
+      <div class="field" style="grid-column:1/-1"><label>
+        <input type="checkbox" name="force_change" style="width:auto"> Require password change at next login</label></div>
+      {% endif %}
+    </div>
+    <button class="btn" type="submit">Save</button>
+    <a class="btn ghost" style="width:auto" href="{{ url_for('admin.users') }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

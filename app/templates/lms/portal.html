@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+{% block title %}My library{% endblock %}
+{% block content %}
+<h1>Hi {{ member.full_name }}</h1>
+
+<div class="cards">
+  <div class="stat"><div class="n">{{ my_loans | length }}</div><div class="l">Books I have now</div></div>
+  <div class="stat ok"><div class="n">{{ pct if pct is not none else '—' }}{{ '%' if pct is not none }}</div><div class="l">My on-time rate</div></div>
+  <div class="stat"><div class="n">{{ total }}</div><div class="l">Books I returned</div></div>
+  <div class="stat"><div class="n">{{ my_requests | length }}</div><div class="l">My requests</div></div>
+</div>
+
+<div class="panel"><h2>Available books — click “Request” to borrow</h2>
+  <form class="searchbar">
+    <input name="q" value="{{ q }}" placeholder="Search title, author, category, shelf, ISBN…">
+    <button class="btn" type="submit">Search</button>
+  </form>
+  <table>
+    <thead><tr><th>Title</th><th>Author</th><th>Category</th><th>Shelf</th><th>Availability</th><th>Queue</th><th></th></tr></thead>
+    <tbody>
+    {% for b in books %}
+    <tr>
+      <td>{{ b.title }}<br><span class="hint">{{ b.book_code }}</span></td>
+      <td>{{ b.author }}</td>
+      <td>{{ b.category }}</td>
+      <td>{{ b.shelf }}</td>
+      <td><span class="tag {{ 'ok' if b.availability == 'available' else 'warn' }}">{{ b.availability }}</span></td>
+      <td>{{ b.queue_len or 0 }}</td>
+      <td>
+        {% if b.availability == 'available' %}
+        <form method="post" action="{{ url_for('lms.portal_request', book_id=b.id) }}">
+          <button class="btn sm" type="submit">Request</button>
+        </form>
+        {% else %}
+        <form method="post" action="{{ url_for('lms.portal_request', book_id=b.id) }}">
+          <button class="btn sm ghost" style="width:auto" type="submit"
+                  title="Book is on loan — you can still request it">Join queue</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="hint">No books match.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel"><h2>My requests</h2>
+  <table>
+    <thead><tr><th>Request</th><th>Book</th><th>Status</th><th>Asked</th><th></th></tr></thead>
+    <tbody>
+    {% for r in my_requests %}
+    <tr>
+      <td>{{ r.request_code }}</td><td>{{ r.title }}</td>
+      <td><span class="tag {{ {'pending':'warn','fulfilled':'ok','rejected':'bad'}.get(r.status,'muted') }}">{{ r.status }}</span></td>
+      <td>{{ r.requested_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>{% if r.status == 'pending' %}
+        <form method="post" action="{{ url_for('lms.portal_cancel', rid=r.id) }}">
+          <button class="btn sm bad" type="submit">Cancel</button>
+        </form>{% endif %}</td>
+    </tr>
+    {% else %}<tr><td class="hint" colspan="5">No requests yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel"><h2>My current loans</h2>
+  <table>
+    <thead><tr><th>Book</th><th>Borrowed</th><th>Due</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for l in my_loans %}
+    <tr><td>{{ l.title }}</td><td>{{ l.borrowed_at }}</td><td>{{ l.due_at }}</td>
+        <td>{% if l.days_overdue > 0 %}<span class="tag bad">{{ l.days_overdue }}d overdue</span>
+            {% else %}<span class="tag ok">on track</span>{% endif %}</td></tr>
+    {% else %}<tr><td class="hint" colspan="4">Nothing on loan.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel"><h2>My borrowing history &amp; performance</h2>
+  <p class="hint">You returned {{ ontime }} of {{ total }} books on time
+  ({{ pct if pct is not none else '—' }}%).</p>
+  <table>
+    <thead><tr><th>Book</th><th>Borrowed</th><th>Due</th><th>Returned</th><th>On time</th></tr></thead>
+    <tbody>
+    {% for l in history %}
+    <tr><td>{{ l.title }}</td><td>{{ l.borrowed_at }}</td><td>{{ l.due_at }}</td>
+        <td>{{ l.returned_at }}</td>
+        <td><span class="tag {{ 'ok' if l.returned_at <= l.due_at else 'bad' }}">
+            {{ 'Yes' if l.returned_at <= l.due_at else 'Late' }}</span></td></tr>
+    {% else %}<tr><td class="hint" colspan="5">No history yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,64 +1,59 @@
-from flask import Flask, session, g
-from config import Config
-from app.database import init_db, get_db, close_db
+from flask import Flask, session, redirect, url_for, request
+
+from app import db as database
 
 
 def create_app():
     app = Flask(__name__, template_folder='templates', static_folder='static')
-    app.config.from_object(Config)
+    app.config.from_object('config.Config')
 
-    # Initialize database
-    with app.app_context():
-        init_db()
+    database.init_db(app)
+    app.teardown_appcontext(database.close_db)
 
-    # Teardown: close db connection after each request
-    app.teardown_appcontext(close_db)
-
-    # Register blueprints
-    from app.core.routes import core_bp
     from app.auth.routes import auth_bp
-    from app.lms.routes import lms_bp
-    from app.sms.routes import sms_bp
-    from app.tms.routes import tms_bp
-
-    app.register_blueprint(core_bp)
+    from app.admin.routes import admin_bp
+    from app.lms import lms_bp
     app.register_blueprint(auth_bp, url_prefix='/auth')
+    app.register_blueprint(admin_bp, url_prefix='/admin')
     app.register_blueprint(lms_bp, url_prefix='/lms')
-    app.register_blueprint(sms_bp, url_prefix='/sms')
-    app.register_blueprint(tms_bp, url_prefix='/tms')
-
-    # Inject translation function + globals into templates
-    from app.translations import t as _translate
 
     @app.context_processor
     def inject_globals():
-        lang = session.get('lang', 'en')
-        user = None
-        pending_requests_count = 0
-        if 'user_id' in session:
-            db = get_db()
-            user = db.execute(
-                'SELECT id, username, display_name, role FROM users WHERE id = ?',
-                (session['user_id'],)
-            ).fetchone()
-            if user and user['role'] in ('admin', 'lms_admin', 'librarian'):
-                row = db.execute(
-                    "SELECT COUNT(*) FROM lms_borrow_requests WHERE status='pending'"
-                ).fetchone()
-                pending_requests_count = row[0] if row else 0
-        def t(key):
-            return _translate(key, lang)
-        return dict(current_lang=lang, current_user=user, t=t,
-                    pending_requests_count=pending_requests_count)
+        from app.helpers import current_user, is_staff
+        user = current_user()
+        pending = 0
+        if is_staff():
+            pending = database.scalar(
+                "SELECT COUNT(*) FROM borrow_requests WHERE status = 'pending'") or 0
+        lib = database.setting('library_name', 'Community Library')
+        return dict(current_user=user, is_staff=is_staff(),
+                    pending_requests=pending, library_name=lib)
 
-    # Error handlers
+    # Mandatory password change: block every page until the default
+    # password is replaced.
+    @app.before_request
+    def force_password_change():
+        allowed = ('auth.change_password', 'auth.logout', 'static')
+        if session.get('must_change') and request.endpoint not in allowed:
+            return redirect(url_for('auth.change_password'))
+
+    @app.route('/')
+    def index():
+        if 'user_id' not in session:
+            return redirect(url_for('auth.login'))
+        if session.get('must_change'):
+            return redirect(url_for('auth.change_password'))
+        if session.get('role') == 'member':
+            return redirect(url_for('lms.portal'))
+        return redirect(url_for('lms.dashboard'))
+
     @app.errorhandler(403)
-    def forbidden(e):
+    def forbidden(_e):
         from flask import render_template
         return render_template('errors/403.html'), 403
 
     @app.errorhandler(404)
-    def not_found(e):
+    def not_found(_e):
         from flask import render_template
         return render_template('errors/404.html'), 404
 

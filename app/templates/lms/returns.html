@@ -1,78 +1,38 @@
 {% extends 'base.html' %}
-{% block title %}{{ t('return_book_title') }} – {{ t('library') }}{% endblock %}
-
+{% block title %}Returns{% endblock %}
 {% block content %}
-<div class="page-header">
-  <div>
-    <h1>{{ t('return_book_title') }}</h1>
-    <p class="page-sub amharic" style="font-size:var(--fs-sm)">{{ t('return_book_title') }}</p>
-  </div>
-  <nav class="breadcrumb"><a href="{{ url_for('lms.dashboard') }}">{{ t('dashboard') }}</a> › {{ t('return_book_title') }}</nav>
-</div>
-
-<div class="form-card max-600">
-
-  <!-- Search -->
-  <form method="GET" class="inline-search-form">
-    <label style="font-size:var(--fs-sm);color:var(--text-mid)">
-      {{ t('search_return') }}
-    </label>
-    <div class="input-row" style="margin-top:.4rem">
-      <input type="text" name="q" value="{{ q }}" class="form-control"
-             placeholder="L00001 / B00001 / M00001" autofocus>
-      <button type="submit" class="btn btn-primary">{{ t('search') }}</button>
-    </div>
+<h1>Return a book</h1>
+<div class="panel" style="max-width:640px">
+  <form class="searchbar">
+    <input name="q" value="{{ q }}" placeholder="Loan code, book code, or member code…">
+    <button class="btn" type="submit">Find</button>
   </form>
 
-  {% if q and not loan %}
-  <div class="alert alert-error" style="margin-top:1rem">
-    "{{ q }}" — ምንም ብድር አልተገኘም። ኮዱን ተመልከቱ።
-  </div>
-  {% endif %}
-
   {% if loan %}
-  <div class="return-found" style="margin-top:1.2rem">
-    <h3 style="color:var(--green)">{{ t('loan_found') }}</h3>
-    <table class="detail-table" style="margin-top:.6rem">
-      <tr><th>{{ t('loan_code') }}</th>    <td><code>{{ loan['loan_code'] }}</code></td></tr>
-      <tr><th>{{ t('book_code') }}</th>    <td>{{ loan['book_code'] }} – {{ loan['title_en'] }}</td></tr>
-      <tr><th>{{ t('borrower') }}</th>     <td>{{ loan['full_name_en'] }} ({{ loan['member_code'] }})</td></tr>
-      <tr><th>{{ t('borrowed_at') }}</th>  <td>{{ loan['borrowed_at'][:10] }}</td></tr>
-      <tr>
-        <th>{{ t('due_at') }}</th>
-        <td>
-          {% if loan['due_at'][:10] < today %}
-          <span class="spill spill-red">{{ loan['due_at'][:10] }} – ዘግይቷል</span>
-          {% else %}
-          {{ loan['due_at'][:10] }}
-          {% endif %}
-        </td>
-      </tr>
-    </table>
-
-    <form method="POST" class="return-confirm-form" style="margin-top:1rem">
-      <input type="hidden" name="loan_id" value="{{ loan['id'] }}">
-      <div class="form-row">
-        <div class="form-group">
-          <label>{{ t('book_condition') }}</label>
-          <select name="condition" class="form-control">
-            <option value="active">ጥሩ ሁኔታ – ወደ መደርደሪያ ይመለስ</option>
-            <option value="damaged">ተበላሽቷል – ከመደርደሪያ ይወጣ</option>
-            <option value="lost">ጠፍቷል</option>
-            <option value="under_repair">ጥገና ያስፈልጋቸዋል</option>
-          </select>
-        </div>
-        <div class="form-group flex-2">
-          <label>{{ t('return_note') }} <span class="text-muted">({{ t('optional') }})</span></label>
-          <input type="text" name="return_note" class="form-control" placeholder="ማስታወሻ…">
-        </div>
-      </div>
-      <button type="submit" class="btn btn-primary btn-lg"
-              onclick="return confirm('{{ loan.book_code }} — {{ t('confirm_return') }}?')">
-        {{ t('confirm_return') }}
-      </button>
-    </form>
-  </div>
+  <form method="post">
+    <input type="hidden" name="loan_id" value="{{ loan.id }}">
+    <p><b>{{ loan.title }}</b> ({{ loan.book_code }})<br>
+       {{ loan.full_name }} ({{ loan.member_code }}) · due {{ loan.due_at }}
+       {% if loan.days_overdue > 0 %}
+         · <span class="tag bad">{{ loan.days_overdue }}d late, fine {{ '%.2f'|format(loan.fine_due) }}</span>
+       {% else %} · <span class="tag ok">on time so far</span>{% endif %}</p>
+    <div class="form-grid">
+      <div class="field"><label>Return date</label>
+        <input type="date" name="returned_on" value="{{ today }}"></div>
+      <div class="field"><label>Book condition after return</label>
+        <select name="condition">
+          {% for st in ['active','damaged','repair'] %}
+          <option value="{{ st }}" {{ 'selected' if st == 'active' }}>{{ st }}</option>
+          {% endfor %}
+        </select></div>
+      <div class="field" style="grid-column:1/-1"><label>Return note</label>
+        <input name="return_note" placeholder="Optional"></div>
+    </div>
+    <button class="btn ok" type="submit">Confirm return</button>
+  </form>
+  {% else %}
+  <p class="hint">Search for an open loan above, then confirm the return. The
+  fine is calculated automatically from the due date and the daily rate.</p>
   {% endif %}
 </div>
 {% endblock %}

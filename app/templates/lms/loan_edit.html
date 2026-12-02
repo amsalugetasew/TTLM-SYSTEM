@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Adjust loan {{ loan.loan_code }}{% endblock %}
+{% block content %}
+<h1>Adjust loan {{ loan.loan_code }}</h1>
+<div class="panel" style="max-width:520px">
+  <p class="hint">{{ loan.title }} → {{ loan.full_name }} ({{ loan.member_code }})</p>
+  <form method="post">
+    <div class="form-grid">
+      <div class="field"><label>Borrowed date</label>
+        <input type="date" name="borrowed_date" value="{{ loan.borrowed_at }}"></div>
+      <div class="field"><label>Due date</label>
+        <input type="date" name="due_date" value="{{ loan.due_at }}"></div>
+      <div class="field"><label>Fine per overdue day</label>
+        <input type="number" step="0.01" min="0" name="fine_per_day" value="{{ loan.fine_per_day }}"></div>
+      <div class="field" style="grid-column:1/-1"><label>Note</label>
+        <input name="note" value="{{ loan.note or '' }}"></div>
+    </div>
+    <button class="btn" type="submit">Save</button>
+    <a class="btn ghost" style="width:auto" href="{{ url_for('lms.loans_active') }}">Back</a>
+  </form>
+</div>
+{% endblock %}
