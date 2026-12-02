@@ -4,61 +4,32 @@ forced change blocks dashboard: 302 OK
 change password: 302 OK
 dashboard: 200 OK
 book added: 302 OK
-EXCEPTION:
-Traceback (most recent call last):
-  File "F:\AI Projects\COMMUNITY-LBRARY-MANAGEMENT-SYSTEM\app\db.py", line 118, in _http_query
-    with urllib.request.urlopen(req, timeout=30) as resp:
-  File "C:\Users\getasewamsalu\AppData\Local\Programs\Python\Python310\lib\urllib\request.py", line 216, in urlopen
-    return opener.open(url, data, timeout)
-  File "C:\Users\getasewamsalu\AppData\Local\Programs\Python\Python310\lib\urllib\request.py", line 525, in open
-    response = meth(req, response)
-  File "C:\Users\getasewamsalu\AppData\Local\Programs\Python\Python310\lib\urllib\request.py", line 634, in http_response
-    response = self.parent.error(
-  File "C:\Users\getasewamsalu\AppData\Local\Programs\Python\Python310\lib\urllib\request.py", line 563, in error
-    return self._call_chain(*args)
-  File "C:\Users\getasewamsalu\AppData\Local\Programs\Python\Python310\lib\urllib\request.py", line 496, in _call_chain
-    result = func(*args)
-  File "C:\Users\getasewamsalu\AppData\Local\Programs\Python\Python310\lib\urllib\request.py", line 643, in http_error_default
-    raise HTTPError(req.full_url, code, msg, hdrs, fp)
-urllib.error.HTTPError: HTTP Error 400: Bad Request
-
-The above exception was the direct cause of the following exception:
-
-Traceback (most recent call last):
-  File "F:\AI Projects\COMMUNITY-LBRARY-MANAGEMENT-SYSTEM\e2e_test.py", line 95, in <module>
-    r = c.post('/lms/members/new', data={
-  File "C:\Users\getasewamsalu\AppData\Local\Programs\Python\Python310\lib\site-packages\werkzeug\test.py", line 1165, in post
-    return self.open(*args, **kw)
-  File "C:\Users\getasewamsalu\AppData\Local\Programs\Python\Python310\lib\site-packages\flask\testing.py", line 232, in open
-    response = super().open(
-  File "C:\Users\getasewamsalu\AppData\Local\Programs\Python\Python310\lib\site-packages\werkzeug\test.py", line 1114, in open
-    response = self.run_wsgi_app(request.environ, buffered=buffered)
-  File "C:\Users\getasewamsalu\AppData\Local\Programs\Python\Python310\lib\site-packages\werkzeug\test.py", line 986, in run_wsgi_app
-    rv = run_wsgi_app(self.application, environ, buffered=buffered)
-  File "C:\Users\getasewamsalu\AppData\Local\Programs\Python\Python310\lib\site-packages\werkzeug\test.py", line 1262, in run_wsgi_app
-    app_rv = app(environ, start_response)
-  File "C:\Users\getasewamsalu\AppData\Local\Programs\Python\Python310\lib\site-packages\flask\app.py", line 1478, in __call__
-    return self.wsgi_app(environ, start_response)
-  File "C:\Users\getasewamsalu\AppData\Local\Programs\Python\Python310\lib\site-packages\flask\app.py", line 1458, in wsgi_app
-    response = self.handle_exception(e)
-  File "C:\Users\getasewamsalu\AppData\Local\Programs\Python\Python310\lib\site-packages\flask\app.py", line 1455, in wsgi_app
-    response = self.full_dispatch_request()
-  File "C:\Users\getasewamsalu\AppData\Local\Programs\Python\Python310\lib\site-packages\flask\app.py", line 869, in full_dispatch_request
-    rv = self.handle_user_exception(e)
-  File "C:\Users\getasewamsalu\AppData\Local\Programs\Python\Python310\lib\site-packages\flask\app.py", line 867, in full_dispatch_request
-    rv = self.dispatch_request()
-  File "C:\Users\getasewamsalu\AppData\Local\Programs\Python\Python310\lib\site-packages\flask\app.py", line 852, in dispatch_request
-    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)
-  File "F:\AI Projects\COMMUNITY-LBRARY-MANAGEMENT-SYSTEM\app\helpers.py", line 40, in wrapped
-    return view(*a, **kw)
-  File "F:\AI Projects\COMMUNITY-LBRARY-MANAGEMENT-SYSTEM\app\lms\members.py", line 98, in member_new
-    result = _save_member(None)
-  File "F:\AI Projects\COMMUNITY-LBRARY-MANAGEMENT-SYSTEM\app\lms\members.py", line 157, in _save_member
-    db.execute(
-  File "F:\AI Projects\COMMUNITY-LBRARY-MANAGEMENT-SYSTEM\app\db.py", line 179, in execute
-    _http_query(sql, params)
-  File "F:\AI Projects\COMMUNITY-LBRARY-MANAGEMENT-SYSTEM\app\db.py", line 123, in _http_query
-    raise RuntimeError(f'Database HTTP error {e.code}: {detail}') from e
-RuntimeError: Database HTTP error 400: {"message":"duplicate key value violates unique constraint \"users_pkey\"","code":"23505","detail":"Key (id)=(1) already exists.","hint":null,"position":null,"internalPosition":null,"internalQuery":null,"severity":"ERROR","where":null,"table":"users","column":null,"schema":"public","dataType":null,"constraint":"users_pkey","file":"nbtinsert.c","line":"667","routine":"_bt_check_unique","neon:retryable":false}
-
+member added: 302 OK
+member login: 302 OK
+member blocked until change: 302 OK
+member changed pw: 302 OK
+member portal: 200 OK
+member requested book: 302 OK
+requests queue: 200 OK
+request detail + suggestion: 200 OK
+approve request: 302 OK
+overdue fine: 200 OK
+member import: 302 OK
+imported member: 200 OK
+re-import: 302 OK
+null-fill rule: OK
+book import: 302 OK
+report today: 200 OK
+report week: 200 OK
+report month: 200 OK
+report quarter: 200 OK
+report year: 200 OK
+report custom: 200 OK
+return search: 200 OK
+book returned: 302 OK
+member history shows late: 200 OK
+admin /admin/users: 200 OK
+admin /admin/settings: 200 OK
+admin /admin/audit: 200 OK
+ALL 31 CHECKS PASSED (live Neon)
 database cleaned — ready for the user

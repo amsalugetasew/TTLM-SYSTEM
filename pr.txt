@@ -1,0 +1,7 @@
+users after reset: [{'id': 1, 'username': 'admin'}]
+users: rows=1 seq=2
+books: rows=0 seq=1
+members: rows=0 seq=1
+loans: rows=0 seq=1
+borrow_requests: rows=0 seq=1
+audit_logs: rows=0 seq=1
