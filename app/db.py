@@ -6,9 +6,6 @@ from flask import g, current_app
 def get_db():
     if 'db' not in g:
         cfg = current_app.config['DB']
-        if not cfg.get('HOST'):
-            raise RuntimeError(
-                'DATABASE_URL is not set. Add it as an environment variable.')
         try:
             kwargs = dict(
                 host=cfg['HOST'],
