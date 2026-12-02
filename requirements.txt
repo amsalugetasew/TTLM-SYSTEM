@@ -1,4 +1,4 @@
 Flask>=3.0
-pg8000>=1.31.7
+psycopg2-binary>=2.9
 openpyxl>=3.1
 gunicorn>=22.0
