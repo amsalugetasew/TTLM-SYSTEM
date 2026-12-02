@@ -6,27 +6,23 @@ from flask import g, current_app
 def get_db():
     if 'db' not in g:
         cfg = current_app.config['DB']
+        if not cfg.get('HOST'):
+            raise RuntimeError(
+                'DATABASE_URL is not set. Add it as an environment variable.')
         try:
-            if cfg['PORT'] == 443:
-                # Neon's SNI endpoint: TLS is terminated at the proxy on 443,
-                # so we wrap the socket ourselves and tell pg8000 the
-                # connection is already secure.
-                import socket
-                import ssl
-                ctx = ssl.create_default_context()
-                raw = socket.create_connection((cfg['HOST'], 443), timeout=30)
-                tls = ctx.wrap_socket(raw, server_hostname=cfg['HOST'])
-                g.db = pg8000.dbapi.connect(
-                    user=cfg['USER'], password=cfg['PASSWORD'],
-                    database=cfg['NAME'], sock=tls, ssl_context=False,
-                    timeout=30,
-                )
-            else:
-                g.db = pg8000.dbapi.connect(
-                    host=cfg['HOST'], port=cfg['PORT'], database=cfg['NAME'],
-                    user=cfg['USER'], password=cfg['PASSWORD'],
-                    ssl_context=True if cfg.get('SSL') else None, timeout=30,
-                )
+            kwargs = dict(
+                host=cfg['HOST'],
+                port=cfg['PORT'] or 5432,
+                database=cfg['NAME'],
+                user=cfg['USER'],
+                password=cfg['PASSWORD'],
+                ssl_context=True,   # Neon always requires TLS
+                timeout=30,
+            )
+            # Pass channel_binding when Neon requires it
+            if cfg.get('CHANNEL_BINDING'):
+                kwargs['channel_binding'] = cfg['CHANNEL_BINDING']
+            g.db = pg8000.dbapi.connect(**kwargs)
         except Exception as e:
             raise RuntimeError(
                 f'Cannot reach the PostgreSQL server ({cfg["HOST"]}:{cfg["PORT"]}). '

@@ -1,9 +1,12 @@
 import os
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 
 
 def _parse_db_url(url):
+    if not url:
+        return {}
     p = urlparse(url)
+    qs = parse_qs(p.query)
     return {
         'HOST': p.hostname,
         'PORT': p.port or 5432,
@@ -11,6 +14,7 @@ def _parse_db_url(url):
         'USER': p.username,
         'PASSWORD': p.password,
         'SSL': 'sslmode=require' in (url or ''),
+        'CHANNEL_BINDING': qs.get('channel_binding', [None])[0],
     }
 
 
@@ -20,11 +24,8 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB upload limit
 
-    # Port 443 is used because this network blocks the standard Postgres
-    # port 5432; Neon's SNI endpoint accepts Postgres over 443.
-    DB_URL = os.environ.get(
-        'DATABASE_URL',
-        'postgresql://neondb_owner:npg_1ZpM8vgwKBdj@ep-divine-math-bd5clajj-pooler.'
-        'c-8.us-east-2.aws.neon.tech:443/Library_mgt_System?sslmode=require',
-    )
+    # DATABASE_URL must be set as an environment variable on the server.
+    # For local development where port 5432 is blocked, set DATABASE_URL to
+    # use port 443 in the environment instead of hardcoding it here.
+    DB_URL = os.environ.get('DATABASE_URL', '')
     DB = _parse_db_url(DB_URL)
