@@ -1,31 +1,102 @@
 {% extends 'base.html' %}
 {% block title %}Active loans{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Active loans ({{ total }})</h1>
-  <div class="actions"><a class="btn bad" href="{{ url_for('lms.loans_overdue') }}">Overdue view</a></div>
+
+<div class="page-head">
+  <h1>Active loans <span class="text-muted fw-600" style="font-size:16px">({{ total }})</span></h1>
+  <div class="actions">
+    <a class="btn bad" href="{{ url_for('lms.loans_overdue') }}">Overdue view</a>
+  </div>
 </div>
+
 <form class="searchbar">
   <input name="q" value="{{ q }}" placeholder="Search loan code, book, member…">
   <button class="btn" type="submit">Search</button>
 </form>
-<table>
-  <thead><tr><th>Loan</th><th>Book</th><th>Member</th><th>Borrowed</th><th>Due</th><th>Fine/day</th><th>Status</th><th></th></tr></thead>
-  <tbody>
-  {% for l in loans %}
-    <tr>
-      <td>{{ l.loan_code }}</td>
-      <td>{{ l.title }}<br><span class="hint">{{ l.book_code }}</span></td>
-      <td>{{ l.full_name }}<br><span class="hint">{{ l.member_code }}</span></td>
-      <td>{{ l.borrowed_at }}</td>
-      <td>{{ l.due_at }}</td>
-      <td>{{ l.fine_per_day }}</td>
-      <td>{% if l.days_overdue > 0 %}
-        <span class="tag bad">{{ l.days_overdue }}d late</span>
-        {% else %}<span class="tag ok">on track</span>{% endif %}</td>
-      <td><a class="btn sm ghost" style="width:auto" href="{{ url_for('lms.loan_edit', lid=l.id) }}">Adjust</a></td>
-    </tr>
-  {% else %}<tr><td colspan="8" class="hint">No active loans.</td></tr>{% endfor %}
-  </tbody>
-</table>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Loan</th><th>Book</th><th>Member</th>
+        <th>Borrowed</th><th>Due</th><th>Fine/day</th><th>Status</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for l in loans %}
+      <tr>
+        <td style="font-weight:600">{{ l.loan_code }}</td>
+        <td>
+          <div style="font-weight:500">{{ l.title }}</div>
+          <div class="hint">{{ l.book_code }}</div>
+        </td>
+        <td>
+          <div>{{ l.full_name }}</div>
+          <div class="hint">{{ l.member_code }}</div>
+        </td>
+        <td class="text-muted">{{ l.borrowed_at }}</td>
+        <td class="text-muted">{{ l.due_at }}</td>
+        <td class="text-muted">{{ l.fine_per_day }}</td>
+        <td>
+          {% if l.days_overdue > 0 %}
+            <span class="tag bad">{{ l.days_overdue }}d late</span>
+          {% else %}
+            <span class="tag ok">on track</span>
+          {% endif %}
+        </td>
+        <td>
+          <button class="btn sm ghost"
+            data-modal-open="modal-loan-edit-{{ l.id }}">Adjust</button>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="8" class="hint" style="text-align:center;padding:32px">No active loans.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% include 'partials/pagination.html' %}
+
+{# ── Adjust loan modals (one per loan) ────────────────────── #}
+{% for l in loans %}
+<div class="modal-overlay" id="modal-loan-edit-{{ l.id }}">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Adjust loan {{ l.loan_code }}</h2>
+      <button class="modal-close" data-modal-close>×</button>
+    </div>
+    <form method="post" action="{{ url_for('lms.loan_edit', lid=l.id) }}">
+      <div class="modal-body">
+        <p class="modal-hint">
+          <strong>{{ l.title }}</strong> ({{ l.book_code }}) →
+          {{ l.full_name }} <span class="tag muted">{{ l.member_code }}</span>
+        </p>
+        <div class="form-grid">
+          <div class="field">
+            <label>Borrowed date</label>
+            <input type="date" name="borrowed_date" value="{{ l.borrowed_at }}">
+          </div>
+          <div class="field">
+            <label>Due date</label>
+            <input type="date" name="due_date" value="{{ l.due_at }}">
+          </div>
+          <div class="field">
+            <label>Fine per overdue day</label>
+            <input type="number" step="0.01" min="0" name="fine_per_day" value="{{ l.fine_per_day }}">
+          </div>
+          <div class="field span-2">
+            <label>Note</label>
+            <input name="note" value="{{ l.note or '' }}" placeholder="Optional note">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn ghost" data-modal-close>Cancel</button>
+        <button type="submit" class="btn">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+
 {% endblock %}

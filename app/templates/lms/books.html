@@ -1,19 +1,26 @@
 {% extends 'base.html' %}
 {% block title %}Books{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Books ({{ total }})</h1>
+
+<div class="page-head">
+  <h1>Books <span class="text-muted fw-600" style="font-size:16px">({{ total }})</span></h1>
   <div class="actions">
-    <a class="btn" href="{{ url_for('lms.book_new') }}">+ Add book</a>
-    <a class="btn ghost" style="width:auto" href="{{ url_for('lms.book_import') }}">Import Excel</a>
-    <a class="btn ghost" style="width:auto" href="{{ url_for('lms.book_template') }}">Template</a>
+    <button class="btn" data-modal-open="modal-book-new">+ Add book</button>
+    <a class="btn ghost" href="{{ url_for('lms.book_import') }}">Import Excel</a>
+    <a class="btn ghost" href="{{ url_for('lms.book_template') }}">Template</a>
   </div>
 </div>
 
-<div class="panel">
-  <form class="searchbar">
-    <input name="q" value="{{ q }}" placeholder="Search every field: title, author, ISBN, category, shelf, publisher, code…">
-    <select name="shelf"><option value="">All shelves</option>
-      {% for s in shelves %}<option value="{{ s.shelf }}" {{ 'selected' if shelf == s.shelf }}>{{ s.shelf }} ({{ s.available }}/{{ s.total }} free)</option>{% endfor %}
+<div class="panel" style="margin-bottom:20px">
+  <form class="searchbar" style="margin-bottom:0">
+    <input name="q" value="{{ q }}" placeholder="Search title, author, ISBN, category, shelf, code…">
+    <select name="shelf">
+      <option value="">All shelves</option>
+      {% for s in shelves %}
+      <option value="{{ s.shelf }}" {{ 'selected' if shelf == s.shelf }}>
+        {{ s.shelf }} ({{ s.available }}/{{ s.total }} free)
+      </option>
+      {% endfor %}
     </select>
     <select name="status">
       <option value="">Any status</option>
@@ -24,30 +31,107 @@
     <button class="btn" type="submit">Search</button>
   </form>
   {% if shelves %}
-  <p class="hint">Shelf availability:
+  <p class="hint" style="margin-top:12px">
     {% for s in shelves %}
-      {{ s.shelf }}: {{ s.available }} of {{ s.total }} available{{ ' · ' if not loop.last }}
-    {% endfor %}</p>
+      <span class="tag info" style="margin-right:4px">{{ s.shelf }}: {{ s.available }}/{{ s.total }}</span>
+    {% endfor %}
+  </p>
   {% endif %}
 </div>
 
-<table>
-  <thead><tr><th>Code</th><th>Title</th><th>Author</th><th>Category</th><th>Shelf</th><th>Status</th><th>Availability</th></tr></thead>
-  <tbody>
-  {% for b in books %}
-    <tr>
-      <td><a href="{{ url_for('lms.book_detail', bid=b.id) }}">{{ b.book_code }}</a></td>
-      <td><a href="{{ url_for('lms.book_detail', bid=b.id) }}">{{ b.title }}</a></td>
-      <td>{{ b.author }}</td>
-      <td>{{ b.category }}</td>
-      <td>{{ b.shelf }}</td>
-      <td>{{ b.copy_status }}</td>
-      <td><span class="tag {{ {'available':'ok','borrowed':'warn'}.get(b.availability, 'bad') }}">{{ b.availability }}</span></td>
-    </tr>
-  {% else %}
-    <tr><td colspan="7" class="hint">No books found.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Code</th><th>Title</th><th>Author</th>
+        <th>Category</th><th>Shelf</th><th>Status</th><th>Availability</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for b in books %}
+      <tr>
+        <td><a href="{{ url_for('lms.book_detail', bid=b.id) }}" style="font-weight:600">{{ b.book_code }}</a></td>
+        <td><a href="{{ url_for('lms.book_detail', bid=b.id) }}">{{ b.title }}</a></td>
+        <td class="text-muted">{{ b.author or '—' }}</td>
+        <td>{% if b.category %}<span class="tag muted">{{ b.category }}</span>{% else %}—{% endif %}</td>
+        <td class="text-muted">{{ b.shelf or '—' }}</td>
+        <td><span class="tag {{ 'ok' if b.copy_status == 'active' else 'bad' }}">{{ b.copy_status }}</span></td>
+        <td><span class="tag {{ {'available':'ok','borrowed':'warn'}.get(b.availability, 'bad') }}">{{ b.availability }}</span></td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="hint" style="text-align:center;padding:32px">No books found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% include 'partials/pagination.html' %}
+
+{# ── Add Book Modal ───────────────────────────────────────── #}
+<div class="modal-overlay" id="modal-book-new">
+  <div class="modal modal-lg">
+    <div class="modal-header">
+      <h2>Add a new book</h2>
+      <button class="modal-close" data-modal-close aria-label="Close">×</button>
+    </div>
+    <form method="post" action="{{ url_for('lms.book_new') }}">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field">
+            <label>Book code *</label>
+            <input name="book_code" required placeholder="e.g. B00042">
+          </div>
+          <div class="field">
+            <label>Title *</label>
+            <input name="title" required placeholder="Full title">
+          </div>
+          <div class="field">
+            <label>Author</label>
+            <input name="author" placeholder="Author name">
+          </div>
+          <div class="field">
+            <label>ISBN</label>
+            <input name="isbn" placeholder="978-…">
+          </div>
+          <div class="field">
+            <label>Category</label>
+            <input name="category" placeholder="e.g. Science">
+          </div>
+          <div class="field">
+            <label>Language</label>
+            <select name="language">
+              {% for l in ['en','am','or'] %}
+              <option value="{{ l }}">{{ {'en':'English','am':'Amharic','or':'Oromifa'}.get(l, l) }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label>Publisher</label>
+            <input name="publisher" placeholder="Publisher name">
+          </div>
+          <div class="field">
+            <label>Publication year</label>
+            <input name="publication_year" type="number" placeholder="e.g. 2020">
+          </div>
+          <div class="field">
+            <label>Shelf</label>
+            <input name="shelf" placeholder="e.g. A1">
+          </div>
+          <div class="field">
+            <label>Max borrow days</label>
+            <input name="max_borrow_days" type="number" min="1" value="14">
+          </div>
+          <div class="field span-2">
+            <label>Notes</label>
+            <textarea name="notes" rows="2" placeholder="Optional notes"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn ghost" data-modal-close>Cancel</button>
+        <button type="submit" class="btn">Save book</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 {% endblock %}

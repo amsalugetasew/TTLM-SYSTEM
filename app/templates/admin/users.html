@@ -1,27 +1,135 @@
 {% extends 'base.html' %}
 {% block title %}Users{% endblock %}
 {% block content %}
+
 <div class="page-head">
   <h1>Users</h1>
-  <div class="actions"><a class="btn" href="{{ url_for('admin.user_new') }}">+ New user</a></div>
+  <div class="actions">
+    <button class="btn" data-modal-open="modal-user-new">+ New user</button>
+  </div>
 </div>
-<table>
-  <thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Member</th><th>Active</th><th>Must change pw</th><th></th></tr></thead>
-  <tbody>
-  {% for u in users %}
-    <tr>
-      <td>{{ u.display_name }}</td>
-      <td>{{ u.username }}</td>
-      <td><span class="tag">{{ u.role }}</span></td>
-      <td>{{ u.member_code or '—' }}</td>
-      <td>{{ 'Yes' if u.is_active else 'No' }}</td>
-      <td>{{ 'Yes' if u.must_change_password else '—' }}</td>
-      <td><a class="btn sm ghost" style="width:auto" href="{{ url_for('admin.user_edit', uid=u.id) }}">Edit</a></td>
-    </tr>
-  {% else %}
-    <tr><td colspan="7" class="hint">No users.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th><th>Username</th><th>Role</th>
+        <th>Member</th><th>Active</th><th>Must change pw</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for u in users %}
+      <tr>
+        <td style="font-weight:600">{{ u.display_name }}</td>
+        <td class="text-muted">{{ u.username }}</td>
+        <td><span class="tag {{ 'bad' if u.role == 'admin' else 'info' if u.role == 'librarian' else 'muted' }}">{{ u.role }}</span></td>
+        <td class="text-muted">{{ u.member_code or '—' }}</td>
+        <td><span class="tag {{ 'ok' if u.is_active else 'bad' }}">{{ 'Yes' if u.is_active else 'No' }}</span></td>
+        <td>{{ 'Yes' if u.must_change_password else '—' }}</td>
+        <td>
+          <button class="btn sm ghost"
+            data-modal-open="modal-user-edit-{{ u.id }}">Edit</button>
+        </td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="hint" style="text-align:center;padding:32px">No users.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% include 'partials/pagination.html' %}
+
+{# ── New user modal ───────────────────────────────────────── #}
+<div class="modal-overlay" id="modal-user-new">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Create new user</h2>
+      <button class="modal-close" data-modal-close>×</button>
+    </div>
+    <form method="post" action="{{ url_for('admin.user_new') }}">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field">
+            <label>Display name *</label>
+            <input name="display_name" required placeholder="Full name">
+          </div>
+          <div class="field">
+            <label>Username *</label>
+            <input name="username" required placeholder="login username">
+          </div>
+          <div class="field">
+            <label>Role</label>
+            <select name="role">
+              {% for r in ['librarian','admin','member'] %}
+              <option value="{{ r }}">{{ r|capitalize }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label>Password *</label>
+            <input name="password" type="password" required placeholder="Min 6 characters">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn ghost" data-modal-close>Cancel</button>
+        <button type="submit" class="btn">Create user</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# ── Edit user modals (one per user) ──────────────────────── #}
+{% for u in users %}
+<div class="modal-overlay" id="modal-user-edit-{{ u.id }}">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Edit — {{ u.display_name }}</h2>
+      <button class="modal-close" data-modal-close>×</button>
+    </div>
+    <form method="post" action="{{ url_for('admin.user_edit', uid=u.id) }}">
+      <div class="modal-body">
+        <div class="form-grid">
+          <div class="field">
+            <label>Display name</label>
+            <input name="display_name" value="{{ u.display_name }}" required>
+          </div>
+          <div class="field">
+            <label>Username</label>
+            <input value="{{ u.username }}" disabled style="background:#f8faff;color:var(--ink-3)">
+          </div>
+          <div class="field">
+            <label>Role</label>
+            <select name="role">
+              {% for r in ['librarian','admin','member'] %}
+              <option value="{{ r }}" {{ 'selected' if u.role == r }}>{{ r|capitalize }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field">
+            <label>Active</label>
+            <select name="is_active">
+              <option value="1" {{ 'selected' if u.is_active }}>Yes</option>
+              <option value="" {{ 'selected' if not u.is_active }}>No</option>
+            </select>
+          </div>
+          <div class="field span-2">
+            <label>New password <span class="text-muted" style="font-weight:400">(leave blank to keep current)</span></label>
+            <input name="new_password" type="password" placeholder="New password">
+          </div>
+          <div class="field span-2" style="display:flex;align-items:center;gap:8px">
+            <input type="checkbox" name="force_change" id="fc_{{ u.id }}" style="width:auto;margin:0">
+            <label for="fc_{{ u.id }}" style="margin:0;font-weight:400;cursor:pointer">Require password change at next login</label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn ghost" data-modal-close>Cancel</button>
+        <button type="submit" class="btn">Save changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endfor %}
+
 {% endblock %}

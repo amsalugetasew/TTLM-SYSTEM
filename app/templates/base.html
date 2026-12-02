@@ -37,8 +37,8 @@
     </nav>
     <div class="sidebar-foot">
       <div class="user-chip">{{ current_user.display_name }}<small>{{ current_user.role }}</small></div>
-      <a class="btn btn-ghost" href="{{ url_for('auth.account') }}">Profile</a>
-      <a class="btn btn-ghost" href="{{ url_for('auth.logout') }}">Log out</a>
+      <a class="btn ghost" href="{{ url_for('auth.account') }}">Profile</a>
+      <a class="btn ghost" href="{{ url_for('auth.logout') }}">Log out</a>
     </div>
   </aside>
   <main class="content">
@@ -51,14 +51,16 @@
   </main>
 </div>
 {% else %}
+{% block auth_content %}
 <main class="content standalone">
   {% with messages = get_flashed_messages(with_categories=true) %}
     {% for cat, msg in messages %}
       <div class="flash {{ cat }}">{{ msg | safe }}</div>
     {% endfor %}
   {% endwith %}
-  {% block auth_content %}{% endblock %}
+  {% block auth_inner %}{% endblock %}
 </main>
+{% endblock %}
 {% endif %}
 <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 {% block scripts %}{% endblock %}

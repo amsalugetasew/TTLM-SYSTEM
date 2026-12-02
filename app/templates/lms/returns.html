@@ -1,38 +1,90 @@
 {% extends 'base.html' %}
 {% block title %}Returns{% endblock %}
 {% block content %}
-<h1>Return a book</h1>
-<div class="panel" style="max-width:640px">
-  <form class="searchbar">
-    <input name="q" value="{{ q }}" placeholder="Loan code, book code, or member code…">
-    <button class="btn" type="submit">Find</button>
-  </form>
 
-  {% if loan %}
-  <form method="post">
-    <input type="hidden" name="loan_id" value="{{ loan.id }}">
-    <p><b>{{ loan.title }}</b> ({{ loan.book_code }})<br>
-       {{ loan.full_name }} ({{ loan.member_code }}) · due {{ loan.due_at }}
-       {% if loan.days_overdue > 0 %}
-         · <span class="tag bad">{{ loan.days_overdue }}d late, fine {{ '%.2f'|format(loan.fine_due) }}</span>
-       {% else %} · <span class="tag ok">on time so far</span>{% endif %}</p>
-    <div class="form-grid">
-      <div class="field"><label>Return date</label>
-        <input type="date" name="returned_on" value="{{ today }}"></div>
-      <div class="field"><label>Book condition after return</label>
-        <select name="condition">
-          {% for st in ['active','damaged','repair'] %}
-          <option value="{{ st }}" {{ 'selected' if st == 'active' }}>{{ st }}</option>
-          {% endfor %}
-        </select></div>
-      <div class="field" style="grid-column:1/-1"><label>Return note</label>
-        <input name="return_note" placeholder="Optional"></div>
-    </div>
-    <button class="btn ok" type="submit">Confirm return</button>
-  </form>
-  {% else %}
-  <p class="hint">Search for an open loan above, then confirm the return. The
-  fine is calculated automatically from the due date and the daily rate.</p>
-  {% endif %}
+<div class="page-head">
+  <h1>Return a book</h1>
 </div>
+
+<div class="panel" style="max-width:640px">
+  <form class="searchbar" style="margin-bottom:0">
+    <input name="q" value="{{ q }}" placeholder="Loan code, book code, or member code…">
+    <button class="btn" type="submit">Find loan</button>
+  </form>
+</div>
+
+{% if loan %}
+<div class="panel" style="max-width:640px">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap">
+    <div>
+      <div style="font-size:16px;font-weight:700;margin-bottom:4px">{{ loan.title }}</div>
+      <div class="hint">{{ loan.book_code }} · {{ loan.full_name }} ({{ loan.member_code }})</div>
+    </div>
+    <div style="text-align:right">
+      {% if loan.days_overdue > 0 %}
+        <span class="tag bad" style="font-size:13px">{{ loan.days_overdue }}d late · fine {{ '%.2f'|format(loan.fine_due) }}</span>
+      {% else %}
+        <span class="tag ok" style="font-size:13px">On time so far</span>
+      {% endif %}
+      <div class="hint" style="margin-top:4px">Due {{ loan.due_at }}</div>
+    </div>
+  </div>
+
+  <button class="btn" data-modal-open="modal-return-{{ loan.id }}">
+    Confirm return
+  </button>
+</div>
+
+{# ── Return confirmation modal ─────────────────────────────── #}
+<div class="modal-overlay" id="modal-return-{{ loan.id }}">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h2>Confirm return</h2>
+      <button class="modal-close" data-modal-close>×</button>
+    </div>
+    <form method="post">
+      <input type="hidden" name="loan_id" value="{{ loan.id }}">
+      <div class="modal-body">
+        <p class="modal-hint" style="margin-bottom:20px">
+          <strong>{{ loan.title }}</strong> ({{ loan.book_code }})<br>
+          Borrower: {{ loan.full_name }} · Due: {{ loan.due_at }}
+        </p>
+        <div class="field">
+          <label>Return date</label>
+          <input type="date" name="returned_on" value="{{ today }}">
+        </div>
+        <div class="field">
+          <label>Book condition after return</label>
+          <select name="condition">
+            <option value="active">Good — back on shelf (active)</option>
+            <option value="damaged">Damaged</option>
+            <option value="repair">Needs repair</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Return note <span class="text-muted" style="font-weight:400">(optional)</span></label>
+          <input name="return_note" placeholder="e.g. pages torn">
+        </div>
+        {% if loan.days_overdue > 0 %}
+        <div class="flash warn" style="margin-top:8px;margin-bottom:0">
+          Fine will be recalculated from the return date × {{ loan.fine_per_day }}/day.
+        </div>
+        {% endif %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn ghost" data-modal-close>Cancel</button>
+        <button type="submit" class="btn ok">Confirm return</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% else %}
+<div class="panel" style="max-width:640px;text-align:center;padding:40px 24px">
+  <div style="font-size:40px;margin-bottom:12px">📚</div>
+  <p class="hint">Search for an open loan above, then confirm the return.<br>
+  The fine is calculated automatically from the due date and the daily rate.</p>
+</div>
+{% endif %}
+
 {% endblock %}

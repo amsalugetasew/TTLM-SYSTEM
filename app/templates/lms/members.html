@@ -1,36 +1,96 @@
 {% extends 'base.html' %}
 {% block title %}Members{% endblock %}
 {% block content %}
-<div class="page-head"><h1>Members ({{ total }})</h1>
+
+<div class="page-head">
+  <h1>Members <span class="text-muted fw-600" style="font-size:16px">({{ total }})</span></h1>
   <div class="actions">
-    <a class="btn" href="{{ url_for('lms.member_new') }}">+ Add member</a>
-    <a class="btn ghost" style="width:auto" href="{{ url_for('lms.member_import') }}">Import Excel</a>
-    <a class="btn ghost" style="width:auto" href="{{ url_for('lms.member_template') }}">Template</a>
+    <button class="btn" data-modal-open="modal-member-new">+ Add member</button>
+    <a class="btn ghost" href="{{ url_for('lms.member_import') }}">Import Excel</a>
+    <a class="btn ghost" href="{{ url_for('lms.member_template') }}">Template</a>
   </div>
 </div>
+
 <form class="searchbar">
   <input name="q" value="{{ q }}" placeholder="Search name, code, phone, address…">
-  <select name="status"><option value="">Any status</option>
+  <select name="status">
+    <option value="">Any status</option>
     {% for st in ['active','suspended','inactive'] %}
     <option value="{{ st }}" {{ 'selected' if status == st }}>{{ st }}</option>
-    {% endfor %}</select>
+    {% endfor %}
+  </select>
   <button class="btn" type="submit">Search</button>
 </form>
-<table>
-  <thead><tr><th>Code</th><th>Name</th><th>Phone</th><th>Status</th><th>Active loans</th></tr></thead>
-  <tbody>
-  {% for m in members %}
-    <tr>
-      <td><a href="{{ url_for('lms.member_detail', mid=m.id) }}">{{ m.member_code }}</a></td>
-      <td><a href="{{ url_for('lms.member_detail', mid=m.id) }}">{{ m.full_name }}</a></td>
-      <td>{{ m.phone }}</td>
-      <td><span class="tag {{ 'ok' if m.status == 'active' else 'bad' }}">{{ m.status }}</span></td>
-      <td>{{ m.active_loans }}</td>
-    </tr>
-  {% else %}
-    <tr><td colspan="5" class="hint">No members found.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr><th>Code</th><th>Name</th><th>Phone</th><th>Status</th><th>Active loans</th></tr>
+    </thead>
+    <tbody>
+    {% for m in members %}
+      <tr>
+        <td><a href="{{ url_for('lms.member_detail', mid=m.id) }}" style="font-weight:600">{{ m.member_code }}</a></td>
+        <td><a href="{{ url_for('lms.member_detail', mid=m.id) }}">{{ m.full_name }}</a></td>
+        <td class="text-muted">{{ m.phone or '—' }}</td>
+        <td><span class="tag {{ 'ok' if m.status == 'active' else 'bad' }}">{{ m.status }}</span></td>
+        <td>{{ m.active_loans }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="hint" style="text-align:center;padding:32px">No members found.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
 {% include 'partials/pagination.html' %}
+
+{# ── Add Member Modal ─────────────────────────────────────── #}
+<div class="modal-overlay" id="modal-member-new">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Add a new member</h2>
+      <button class="modal-close" data-modal-close aria-label="Close">×</button>
+    </div>
+    <form method="post" action="{{ url_for('lms.member_new') }}">
+      <div class="modal-body">
+        <p class="modal-hint">A login account is created automatically — username and default password equal the member code. The member must change the password at first login.</p>
+        <div class="form-grid">
+          <div class="field">
+            <label>Member code *</label>
+            <input name="member_code" required placeholder="e.g. M00012">
+          </div>
+          <div class="field">
+            <label>Full name *</label>
+            <input name="full_name" required placeholder="Full legal name">
+          </div>
+          <div class="field">
+            <label>Phone</label>
+            <input name="phone" placeholder="+251 …">
+          </div>
+          <div class="field">
+            <label>Address</label>
+            <input name="address" placeholder="City / neighbourhood">
+          </div>
+          <div class="field">
+            <label>Status</label>
+            <select name="status">
+              {% for st in ['active','suspended','inactive'] %}
+              <option value="{{ st }}">{{ st|capitalize }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="field span-2">
+            <label>Notes</label>
+            <textarea name="notes" rows="2" placeholder="Optional notes"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn ghost" data-modal-close>Cancel</button>
+        <button type="submit" class="btn">Save member</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 {% endblock %}
