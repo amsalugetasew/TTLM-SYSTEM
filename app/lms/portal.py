@@ -2,17 +2,24 @@
 request status, and see borrowing history + performance."""
 from datetime import date
 
-from flask import request, redirect, url_for, render_template, flash, session, abort
+from flask import Response, request, redirect, url_for, render_template, flash, session, abort
 
 from app import db
-from app.helpers import login_required, log_audit, next_code, parse_int
+from app.helpers import login_required, is_staff, log_audit, next_code, parse_int
 from app.lms import lms_bp
 from app.lms.circulation import _loan_query
 
 
 def _my_member():
+    """Return the member row for the logged-in user.
+
+    Staff/admin have no member record — redirect them to the dashboard
+    instead of showing a 403.
+    """
     m = db.one('SELECT * FROM members WHERE user_id = %s', (session['user_id'],))
     if not m:
+        if is_staff():
+            return redirect(url_for('lms.dashboard'))
         abort(403)
     return m
 
@@ -20,7 +27,11 @@ def _my_member():
 @lms_bp.route('/portal')
 @login_required
 def portal():
-    m = _my_member()
+    result = _my_member()
+    if isinstance(result, Response):
+        return result   # staff redirect
+    m = result
+
     q = (request.args.get('q') or '').strip()
     where, params = ["b.copy_status = 'active'"], []
     if q:
@@ -63,7 +74,11 @@ def portal():
 @lms_bp.route('/portal/request/<int:book_id>', methods=['POST'])
 @login_required
 def portal_request(book_id):
-    m = _my_member()
+    result = _my_member()
+    if isinstance(result, Response):
+        return result
+    m = result
+
     book = db.one('SELECT * FROM books WHERE id = %s', (book_id,))
     if not book:
         abort(404)
@@ -100,7 +115,11 @@ def portal_request(book_id):
 @lms_bp.route('/portal/request/<int:rid>/cancel', methods=['POST'])
 @login_required
 def portal_cancel(rid):
-    m = _my_member()
+    result = _my_member()
+    if isinstance(result, Response):
+        return result
+    m = result
+
     req = db.one('SELECT * FROM borrow_requests WHERE id = %s AND member_id = %s',
                  (rid, m['id']))
     if not req:
