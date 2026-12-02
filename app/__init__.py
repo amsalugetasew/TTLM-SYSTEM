@@ -57,4 +57,13 @@ def create_app():
         from flask import render_template
         return render_template('errors/404.html'), 404
 
+    @app.errorhandler(500)
+    def server_error(e):
+        import traceback
+        from flask import render_template
+        app.logger.error('500 error: %s\n%s', e, traceback.format_exc())
+        # Show the real error in the response so it appears in Render logs
+        # and in the browser during troubleshooting.
+        return f'<pre>500 Internal Server Error\n\n{traceback.format_exc()}</pre>', 500
+
     return app
