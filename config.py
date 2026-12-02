@@ -20,9 +20,11 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB upload limit
 
+    # Port 443 is used because this network blocks the standard Postgres
+    # port 5432; Neon's SNI endpoint accepts Postgres over 443.
     DB_URL = os.environ.get(
         'DATABASE_URL',
         'postgresql://neondb_owner:npg_1ZpM8vgwKBdj@ep-divine-math-bd5clajj-pooler.'
-        'c-8.us-east-2.aws.neon.tech/Library_mgt_System?sslmode=require',
+        'c-8.us-east-2.aws.neon.tech:443/Library_mgt_System?sslmode=require',
     )
     DB = _parse_db_url(DB_URL)

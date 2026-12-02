@@ -1,0 +1,21 @@
+﻿nslookup : *** Request to UnKnown timed-out
+At line:1 char:1
++ nslookup ep-divine-math-bd5clajj-pooler.c-8.us-east-2.aws.neon.tech 8 ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (*** Request to UnKnown timed-out:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+DNS request timed out.
+    timeout was 2 seconds.
+Server:  UnKnown
+Address:  8.8.8.8
+
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
+DNS request timed out.
+    timeout was 2 seconds.
