@@ -127,7 +127,15 @@ def member_edit(mid):
         else:
             flash('Member updated.', 'success')
             return redirect(url_for('lms.member_detail', mid=mid))
-    return render_template('lms/member_form.html', member=member, action='edit')
+    # Users that are either unlinked or already linked to this member
+    linkable_users = db.q(
+        '''SELECT id, username, display_name FROM users
+           WHERE role = 'member'
+             AND (id NOT IN (SELECT user_id FROM members WHERE user_id IS NOT NULL)
+                  OR id = %s)
+           ORDER BY display_name''', (member.get('user_id'),))
+    return render_template('lms/member_form.html', member=member, action='edit',
+                           linkable_users=linkable_users)
 
 
 def _save_member(mid):
@@ -173,6 +181,13 @@ def _save_member(mid):
         'status = %s, notes = %s, updated_at = now() WHERE id = %s',
         (values['full_name'], values['phone'], values['address'],
          values['status'], values['notes'], mid))
+
+    # Allow staff to link / change the user account for this member
+    new_uid = s(request.form.get('user_id'))
+    if new_uid is not None:
+        uid_val = int(new_uid) if new_uid else None
+        db.execute('UPDATE members SET user_id = %s WHERE id = %s', (uid_val, mid))
+
     log_audit('MEMBER_UPDATED', 'member', mid)
     db.commit()
     return None
