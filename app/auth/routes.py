@@ -19,7 +19,7 @@ def login():
 
         if user and user['is_active'] and check_password_hash(user['password_hash'], password):
             session.clear()
-            session['user_id'] = user['id']
+            session['user_id'] = int(user['id'])
             session['role'] = user['role']
             session['must_change'] = bool(user['must_change_password'])
             log_audit('LOGIN', 'user', user['id'])

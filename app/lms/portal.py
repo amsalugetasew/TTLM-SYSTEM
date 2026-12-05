@@ -16,7 +16,7 @@ def _my_member():
     Staff/admin have no member record — redirect them to the dashboard
     instead of showing a 403.
     """
-    m = db.one('SELECT * FROM members WHERE user_id = %s', (session['user_id'],))
+    m = db.one('SELECT * FROM members WHERE user_id = %s', (int(session['user_id']),))
     if not m:
         if is_staff():
             return redirect(url_for('lms.dashboard'))

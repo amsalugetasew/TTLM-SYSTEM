@@ -12,7 +12,7 @@ def current_user():
     if 'user' not in g:
         g.user = _db.one(
             'SELECT id, username, display_name, role, must_change_password '
-            'FROM users WHERE id = %s', (session['user_id'],))
+            'FROM users WHERE id = %s', (int(session['user_id']),))
     return g.user
 
 
