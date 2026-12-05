@@ -37,6 +37,20 @@ def create_app():
         if session.get('must_change') and request.endpoint not in allowed:
             return redirect(url_for('auth.change_password'))
 
+    @app.route('/debug-session')
+    def debug_session():
+        from flask import jsonify
+        uid = session.get('user_id')
+        user = database.one('SELECT id, username, role FROM users WHERE id = %s', (uid,)) if uid else None
+        member = database.one('SELECT id, member_code, user_id FROM members WHERE user_id = %s', (uid,)) if uid else None
+        return jsonify({
+            'session_user_id': uid,
+            'session_user_id_type': type(uid).__name__,
+            'session_role': session.get('role'),
+            'user_row': user,
+            'member_row': member,
+        })
+
     @app.route('/')
     def index():
         if 'user_id' not in session:
