@@ -40,13 +40,17 @@ def _clean_conn_string(url):
 
 
 def _convert_params(params):
-    """Serialise Python values to JSON-safe types."""
+    """Serialise Python values to JSON-safe types Neon's HTTP API understands."""
     out = []
     for p in params:
         if p is None:
             out.append(None)
         elif isinstance(p, bool):
             out.append(p)
+        elif isinstance(p, int):
+            out.append(p)          # keep as JSON number
+        elif isinstance(p, float):
+            out.append(p)          # keep as JSON number
         elif isinstance(p, datetime):
             out.append(p.strftime('%Y-%m-%d %H:%M:%S'))
         elif isinstance(p, date):
@@ -54,7 +58,15 @@ def _convert_params(params):
         elif isinstance(p, Decimal):
             out.append(float(p))
         else:
-            out.append(p)
+            # Attempt to coerce numeric strings to numbers so PostgreSQL
+            # integer columns match correctly over the HTTP API.
+            try:
+                out.append(int(p))
+            except (ValueError, TypeError):
+                try:
+                    out.append(float(p))
+                except (ValueError, TypeError):
+                    out.append(p)
     return out
 
 
