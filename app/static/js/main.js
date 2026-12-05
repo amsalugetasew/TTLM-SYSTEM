@@ -2,9 +2,93 @@
    Community Library — main.js
 ═══════════════════════════════════════════════════════════ */
 
-document.addEventListener('DOMContentLoaded', function () {
+/* ── Chart helpers ───────────────────────────────────────
+   Defined at the top level so template <script> blocks can
+   call them as soon as Chart.js is available.           */
 
-  /* ── Active sidebar link ─────────────────────────────── */
+window.barChart = function (canvasId, labels, values, opts) {
+  var c = document.getElementById(canvasId);
+  if (!c || !window.Chart) return null;
+  return new Chart(c, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        data: values,
+        backgroundColor: 'rgba(79,70,229,.75)',
+        hoverBackgroundColor: '#4f46e5',
+        borderRadius: 5,
+        borderSkipped: false,
+      }]
+    },
+    options: Object.assign({
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } },
+        x: { grid: { display: false } }
+      }
+    }, opts || {})
+  });
+};
+
+window.doughnutChart = function (canvasId, labels, values) {
+  var c = document.getElementById(canvasId);
+  if (!c || !window.Chart) return null;
+  return new Chart(c, {
+    type: 'doughnut',
+    data: {
+      labels: labels,
+      datasets: [{
+        data: values,
+        backgroundColor: ['#4f46e5','#059669','#d97706','#dc2626','#64748b','#a855f7'],
+        borderWidth: 2,
+        borderColor: '#fff',
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'right', labels: { font: { size: 12 }, padding: 16 } } },
+      cutout: '62%',
+    }
+  });
+};
+
+window.lineChart = function (canvasId, labels, values) {
+  var c = document.getElementById(canvasId);
+  if (!c || !window.Chart) return null;
+  return new Chart(c, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        data: values,
+        borderColor: '#4f46e5',
+        fill: true,
+        backgroundColor: 'rgba(79,70,229,.08)',
+        tension: .35,
+        pointBackgroundColor: '#4f46e5',
+        pointRadius: 4,
+        pointHoverRadius: 6,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+};
+
+/* ── Everything else runs after DOM is ready ─────────── */
+document.addEventListener('DOMContentLoaded', function () {
   var path = location.pathname.split('?')[0];
   document.querySelectorAll('.sidebar nav a').forEach(function (a) {
     if (a.getAttribute('href') === path) a.classList.add('active');
@@ -90,85 +174,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   /* ── Charts ──────────────────────────────────────────── */
-  window.barChart = function (canvasId, labels, values, opts) {
-    var c = document.getElementById(canvasId);
-    if (!c || !window.Chart) return null;
-    return new Chart(c, {
-      type: 'bar',
-      data: {
-        labels: labels,
-        datasets: [{
-          data: values,
-          backgroundColor: 'rgba(79,70,229,.75)',
-          hoverBackgroundColor: '#4f46e5',
-          borderRadius: 5,
-          borderSkipped: false,
-        }]
-      },
-      options: Object.assign({
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } },
-          x: { grid: { display: false } }
-        }
-      }, opts || {})
-    });
-  };
-
-  window.doughnutChart = function (canvasId, labels, values) {
-    var c = document.getElementById(canvasId);
-    if (!c || !window.Chart) return null;
-    return new Chart(c, {
-      type: 'doughnut',
-      data: {
-        labels: labels,
-        datasets: [{
-          data: values,
-          backgroundColor: ['#4f46e5','#059669','#d97706','#dc2626','#64748b','#a855f7'],
-          borderWidth: 2,
-          borderColor: '#fff',
-          hoverOffset: 6,
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { position: 'right', labels: { font: { size: 12 }, padding: 16 } } },
-        cutout: '62%',
-      }
-    });
-  };
-
-  window.lineChart = function (canvasId, labels, values) {
-    var c = document.getElementById(canvasId);
-    if (!c || !window.Chart) return null;
-    return new Chart(c, {
-      type: 'line',
-      data: {
-        labels: labels,
-        datasets: [{
-          data: values,
-          borderColor: '#4f46e5',
-          fill: true,
-          backgroundColor: 'rgba(79,70,229,.08)',
-          tension: .35,
-          pointBackgroundColor: '#4f46e5',
-          pointRadius: 4,
-          pointHoverRadius: 6,
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
-        scales: {
-          y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } },
-          x: { grid: { display: false } }
-        }
-      }
-    });
-  };
+  /* (barChart / doughnutChart / lineChart are defined above
+     at module scope so template scripts can call them)   */
 
 });
