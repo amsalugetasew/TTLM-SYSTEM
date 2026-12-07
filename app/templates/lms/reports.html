@@ -3,20 +3,19 @@
 {% block content %}
 <h1>Reports</h1>
 
-<div class="period-tabs">
-  {% for p, label in [('today','Today'), ('week','7 days'), ('month','This month'), ('quarter','This quarter'), ('year','This year')] %}
-  <a class="{{ 'active' if period == p }}" href="{{ url_for('lms.reports', period=p) }}">{{ label }}</a>
-  {% endfor %}
-  <a class="{{ 'active' if period == 'custom' }}" href="#">Custom range</a>
-</div>
-
-<form class="searchbar" style="max-width:520px">
-  <input type="date" name="from" value="{{ start }}" required>
-  <input type="date" name="to" value="{{ end }}" required>
-  <input type="hidden" name="period" value="custom">
-  <button class="btn" type="submit">Apply range</button>
+<form class="reports-filter" method="get" action="{{ url_for('lms.reports') }}">
+  <select name="period" id="periodSelect" onchange="this.form.submit()">
+    {% for p, label in [('today','Today'), ('week','Last 7 days'), ('month','This month'), ('quarter','This quarter'), ('year','This year'), ('custom','Custom range')] %}
+    <option value="{{ p }}" {{ 'selected' if period == p }}>{{ label }}</option>
+    {% endfor %}
+  </select>
+  <span class="reports-custom {{ '' if period == 'custom' else 'hidden' }}" id="customRange">
+    <input type="date" name="from" value="{{ start }}">
+    <input type="date" name="to" value="{{ end }}">
+    <button class="btn" type="submit">Apply</button>
+  </span>
 </form>
-<p class="hint">Range: {{ start }} → {{ end }}</p>
+<p class="hint" style="margin-bottom:16px">Range: {{ start }} → {{ end }}</p>
 
 <div class="cards">
   <div class="stat"><div class="n">{{ summary.loans }}</div><div class="l">Loans issued</div></div>
@@ -87,6 +86,19 @@
 {% endblock %}
 {% block scripts %}
 <script>
+  /* Show/hide custom date inputs when dropdown changes */
+  var sel = document.getElementById('periodSelect');
+  var cr  = document.getElementById('customRange');
+  if (sel && cr) {
+    sel.addEventListener('change', function () {
+      if (this.value === 'custom') {
+        cr.classList.remove('hidden');
+      } else {
+        cr.classList.add('hidden');
+      }
+    });
+  }
+
   var perDay = {{ per_day_json | safe }};
   lineChart('chPerDay', perDay.map(r => r.d), perDay.map(r => r.n));
   var books = {{ books_json | safe }};
