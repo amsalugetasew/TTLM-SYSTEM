@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+{% block title %}Scan barcode{% endblock %}
+{% block content %}
+
+<div class="page-head">
+  <h1>📷 Scan barcode</h1>
+</div>
+
+{# ── Scan input ────────────────────────────────────────────── #}
+<div class="panel" style="max-width:520px">
+  <form method="get" action="{{ url_for('lms.scan') }}" id="scanForm">
+    <div class="field">
+      <label>Scan or type book code</label>
+      <input id="scanInput" name="code" value="{{ code }}"
+             placeholder="Scan barcode or type code (e.g. B00001)"
+             autocomplete="off" autofocus
+             style="font-size:18px;font-weight:600;letter-spacing:.05em">
+    </div>
+    <button class="btn" type="submit">Look up</button>
+    {% if code %}<a class="btn ghost" href="{{ url_for('lms.scan') }}">Clear</a>{% endif %}
+  </form>
+  <p class="hint" style="margin-top:10px">
+    If you have a USB/Bluetooth barcode scanner, focus this page and scan — it will submit automatically.
+  </p>
+</div>
+
+{% if code and not book %}
+  {# Error already flashed #}
+
+{% elif book %}
+{# ── Book info card ────────────────────────────────────────── #}
+<div class="panel">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div>
+      <h2 style="margin-bottom:4px">{{ book.title }}</h2>
+      <div class="hint">{{ book.book_code }}{% if book.author %} · {{ book.author }}{% endif %}{% if book.shelf %} · Shelf {{ book.shelf }}{% endif %}</div>
+    </div>
+    <span class="tag {{ 'ok' if book.availability == 'available' else 'warn' }}" style="font-size:14px">
+      {{ book.availability }}
+    </span>
+  </div>
+  <div class="cards" style="margin-top:16px;margin-bottom:0">
+    {% if book.category %}<div class="stat"><div class="n" style="font-size:15px">{{ book.category }}</div><div class="l">Category</div></div>{% endif %}
+    <div class="stat"><div class="n" style="font-size:15px">{{ book.copy_status }}</div><div class="l">Condition</div></div>
+    <div class="stat"><div class="n" style="font-size:15px">{{ book.max_borrow_days }}d</div><div class="l">Max borrow</div></div>
+  </div>
+</div>
+
+{# ══════════════════════════════════════════════════════════════
+   RETURN panel — book is currently on loan
+══════════════════════════════════════════════════════════════ #}
+{% if loan %}
+<div class="panel" style="border-left:4px solid var(--warn)">
+  <h2>↩️ This book is on loan — confirm return</h2>
+  <div class="table-wrap" style="margin-bottom:16px">
+  <table>
+    <thead><tr><th>Loan code</th><th>Borrower</th><th>Member code</th><th>Phone</th><th>Borrowed</th><th>Due</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr>
+        <td style="font-weight:600">{{ loan.loan_code }}</td>
+        <td style="font-weight:600">{{ loan.full_name }}</td>
+        <td>{{ loan.member_code }}</td>
+        <td>{{ loan.phone or '—' }}</td>
+        <td>{{ loan.borrowed_at }}</td>
+        <td>{{ loan.due_at }}</td>
+        <td>
+          {% if loan.days_overdue > 0 %}
+            <span class="tag bad">{{ loan.days_overdue }}d late · fine {{ '%.2f'|format(loan.fine_due) }}</span>
+          {% else %}
+            <span class="tag ok">On time</span>
+          {% endif %}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  </div>
+
+  <form method="post" action="{{ url_for('lms.scan') }}">
+    <input type="hidden" name="action" value="return">
+    <input type="hidden" name="book_code" value="{{ book.book_code }}">
+    <input type="hidden" name="loan_id" value="{{ loan.id }}">
+    <div class="form-grid" style="max-width:480px">
+      <div class="field">
+        <label>Return date</label>
+        <input type="date" name="returned_on" value="{{ today }}">
+      </div>
+      <div class="field">
+        <label>Book condition</label>
+        <select name="condition">
+          <option value="active">Good — back on shelf</option>
+          <option value="damaged">Damaged</option>
+          <option value="repair">Needs repair</option>
+        </select>
+      </div>
+    </div>
+    {% if loan.days_overdue > 0 %}
+    <div class="flash warn" style="max-width:480px;margin-bottom:12px">
+      Fine will be recalculated: {{ loan.days_overdue }} day(s) × {{ loan.fine_per_day }} = <b>{{ '%.2f'|format(loan.fine_due) }}</b>
+    </div>
+    {% endif %}
+    <button type="submit" class="btn ok">Confirm return</button>
+  </form>
+</div>
+
+{# ══════════════════════════════════════════════════════════════
+   LEND panel — book is available
+══════════════════════════════════════════════════════════════ #}
+{% else %}
+<div class="panel" style="border-left:4px solid var(--ok)">
+  <h2>📖 Book is available — issue a loan</h2>
+
+  {% if pending_requests %}
+  <div class="flash info" style="margin-bottom:16px">
+    <b>{{ pending_requests|length }} pending request(s)</b> for this book:
+    {% for r in pending_requests %}
+      <span class="tag warn" style="margin-left:4px">{{ r.full_name }} ({{ r.member_code }})</span>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('lms.scan') }}">
+    <input type="hidden" name="action" value="lend">
+    <input type="hidden" name="book_code" value="{{ book.book_code }}">
+    <div class="form-grid" style="max-width:600px">
+      <div class="field span-2">
+        <label>Member *</label>
+        <select name="member_id" required>
+          <option value="">— Select member —</option>
+          {% for m in members_list %}
+          {# Pre-select the first pending requester if any #}
+          <option value="{{ m.id }}"
+            {{ 'selected' if pending_requests and m.id == pending_requests[0].member_id }}>
+            {{ m.full_name }} ({{ m.member_code }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label>Borrowed date</label>
+        <input type="date" name="borrowed_date" value="{{ today }}">
+      </div>
+      <div class="field">
+        <label>Due date</label>
+        <input type="date" name="due_date" value="{{ suggested_due }}">
+      </div>
+      <div class="field">
+        <label>Fine per overdue day</label>
+        <input type="number" step="0.01" min="0" name="fine_per_day" value="{{ default_fine }}">
+      </div>
+    </div>
+    <button type="submit" class="btn ok" style="margin-top:4px">Issue loan</button>
+  </form>
+</div>
+{% endif %}
+{# end book found #}
+{% endif %}
+
+{% endblock %}
+{% block scripts %}
+<script>
+/* Auto-submit when a barcode scanner sends the Enter key after the code */
+document.addEventListener('DOMContentLoaded', function () {
+  var inp = document.getElementById('scanInput');
+  if (!inp) return;
+  inp.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      document.getElementById('scanForm').submit();
+    }
+  });
+  /* Keep the input focused so the scanner can fire at any time */
+  inp.focus();
+});
+</script>
+{% endblock %}

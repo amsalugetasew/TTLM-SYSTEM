@@ -5,6 +5,8 @@
   <h1>{{ book.title }} <span class="tag {{ {'available':'ok','borrowed':'warn'}.get(book.availability, 'bad') }}">{{ book.availability }}</span></h1>
   <div class="actions">
     <a class="btn ghost" href="{{ url_for('lms.book_edit', bid=book.id) }}">Edit</a>
+    <a class="btn ghost" href="{{ url_for('lms.scan', code=book.book_code) }}">📷 Scan</a>
+    <button class="btn ghost" onclick="printBarcode()">🖨 Print barcode</button>
     <button class="btn bad" data-modal-open="modal-book-del">Delete</button>
   </div>
 </div>
@@ -15,6 +17,14 @@
   <div class="stat"><div class="n" style="font-size:16px">{{ book.shelf or '—' }}</div><div class="l">Shelf</div></div>
   <div class="stat"><div class="n" style="font-size:16px">{{ book.isbn or '—' }}</div><div class="l">ISBN</div></div>
   <div class="stat"><div class="n" style="font-size:16px">{{ book.max_borrow_days }}d</div><div class="l">Max borrow</div></div>
+</div>
+
+{# ── Barcode ──────────────────────────────────────────────── #}
+<div class="panel" style="text-align:center;padding:20px 24px" id="barcodePanel">
+  <img src="{{ url_for('lms.book_barcode_svg', bid=book.id) }}"
+       alt="Barcode for {{ book.book_code }}"
+       style="max-width:320px;width:100%;height:auto">
+  <p class="hint" style="margin-top:6px">{{ book.book_code }}</p>
 </div>
 <div class="panel"><h2>Details</h2>
   <div class="table-wrap" style="margin-bottom:0">
@@ -72,4 +82,23 @@
     </div>
   </div>
 </div>
+{% endblock %}
+{% block scripts %}
+<script>
+function printBarcode() {
+  var panel = document.getElementById('barcodePanel');
+  var win = window.open('', '_blank', 'width=440,height=260');
+  win.document.write(
+    '<html><head><title>Barcode<\/title>'
+    + '<style>body{margin:24px;text-align:center;font-family:monospace}'
+    + 'img{max-width:320px;display:block;margin:0 auto}'
+    + 'button{margin-top:12px;padding:8px 20px;font-size:14px;cursor:pointer}'
+    + '@media print{button{display:none}}'
+    + '<\/style><\/head><body>'
+    + panel.innerHTML
+    + '<button onclick="window.print()">🖨 Print<\/button>'
+    + '<\/body><\/html>');
+  win.document.close();
+}
+</script>
 {% endblock %}
