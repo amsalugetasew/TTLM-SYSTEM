@@ -2,7 +2,7 @@
 request status, and see borrowing history + performance."""
 from datetime import date
 
-from flask import Response, request, redirect, url_for, render_template, flash, session, abort
+from flask import Response, make_response, request, redirect, url_for, render_template, flash, session, abort
 
 from app import db
 from app.helpers import login_required, is_staff, log_audit, next_code, parse_int
@@ -29,9 +29,10 @@ def _my_member():
         # Render an error page directly — do NOT redirect to auth.login here.
         # auth.login sees a live member session and redirects straight back to
         # lms.portal, creating an infinite loop.
-        return render_template('errors/403.html',
-                               message='Your account is not linked to a member profile. '
-                                       'Please ask the librarian to link your account.'), 403
+        return make_response(
+            render_template('errors/403.html',
+                            message='Your account is not linked to a member profile. '
+                                    'Please ask the librarian to link your account.'), 403)
     return m
 
 
