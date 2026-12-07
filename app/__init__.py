@@ -60,6 +60,27 @@ def create_app():
                     pending_requests=pending, library_name=lib)
 
     @app.before_request
+    def validate_session():
+        """Clear any session whose user_id no longer exists in the database.
+        This prevents stale cookies (from deleted users) from causing 403/500
+        errors on every request instead of cleanly redirecting to login.
+        """
+        uid = session.get('user_id')
+        if uid is None:
+            return  # not logged in, nothing to check
+        # Skip static files and the login/logout endpoints to avoid DB hits
+        # on every asset request and to prevent redirect loops.
+        if request.endpoint in ('static', 'auth.login', 'auth.logout', 'ping', 'debug_session'):
+            return
+        try:
+            user = database.one('SELECT id FROM users WHERE id = %s', (uid,))
+        except Exception:
+            return  # DB unreachable — don't kick the user out on a transient error
+        if not user:
+            session.clear()
+            return redirect(url_for('auth.login'))
+
+    @app.before_request
     def force_password_change():
         # Must include auth.login — otherwise a stale must_change session
         # loops:  / → auth.login → auth.change_password → auth.login → ...
