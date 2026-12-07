@@ -22,22 +22,19 @@ class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY', 'change-me-in-production')
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB upload limit
 
-    # Render terminates TLS at its load balancer and sends plain HTTP to
-    # gunicorn with X-Forwarded-Proto: https.  ProxyFix (applied in
-    # create_app) makes Flask trust that header so request.scheme == 'https'.
-    #
-    # SESSION_COOKIE_SECURE must be set explicitly here.  Flask's
-    # "auto-secure" behaviour checks request.is_secure at the moment it
-    # writes the Set-Cookie header, but that happens *after* the response is
-    # built and the internal socket is still plain HTTP — so the flag never
-    # gets set, the browser discards the cookie on the next HTTPS request,
-    # the session is always empty, and / → /auth/login loops forever.
-    #
-    # On Render: set the env var RENDER=true (Render sets it automatically).
-    # Locally the var is absent so the cookie stays plain (no Secure flag),
-    # which is correct for http://127.0.0.1.
-    _ON_RENDER = bool(os.environ.get('RENDER'))
-    SESSION_COOKIE_SECURE = _ON_RENDER
+    # SESSION_COOKIE_SECURE=True is safe unconditionally:
+    #   • On Render (HTTPS behind a load balancer) it ensures the browser only
+    #     sends the session cookie over HTTPS, which is what we want.
+    #   • Locally (http://127.0.0.1 or http://localhost) all major browsers
+    #     (Chrome, Firefox, Safari) explicitly exempt 127.0.0.1 and localhost
+    #     from the Secure-cookie restriction, so the cookie is still sent and
+    #     local dev works normally.
+    # Do NOT gate this on a RENDER env var — Render does not inject that var
+    # automatically, so the gate silently leaves Secure=False in production,
+    # which causes the browser to drop the session cookie on HTTPS and
+    # produces the / → /auth/login → /lms/dashboard → /auth/login infinite
+    # redirect loop.
+    SESSION_COOKIE_SECURE = True
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
 

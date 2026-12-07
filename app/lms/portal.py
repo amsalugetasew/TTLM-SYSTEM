@@ -15,7 +15,9 @@ def _my_member():
 
     Staff/admin have no member record — redirect them to the dashboard.
     Regular members whose user account has no linked member record get a
-    clear flash message rather than a silent 403.
+    clear error page rather than a redirect, to avoid the
+    lms.portal → auth.login → lms.portal loop that occurs when auth.login
+    sees a valid member session and immediately sends them back to portal.
     """
     uid = session.get('user_id')
     if not uid:
@@ -24,13 +26,12 @@ def _my_member():
     if not m:
         if is_staff():
             return redirect(url_for('lms.dashboard'))
-        # Member account exists but has no member record — likely created
-        # without a linked member profile.  Show a clear message.
-        flash(
-            'Your account is not linked to a member profile. '
-            'Please ask the librarian to link your account.',
-            'error')
-        return redirect(url_for('auth.login'))
+        # Render an error page directly — do NOT redirect to auth.login here.
+        # auth.login sees a live member session and redirects straight back to
+        # lms.portal, creating an infinite loop.
+        return render_template('errors/403.html',
+                               message='Your account is not linked to a member profile. '
+                                       'Please ask the librarian to link your account.'), 403
     return m
 
 
