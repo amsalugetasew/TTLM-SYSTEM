@@ -42,7 +42,9 @@ def create_app():
     # password is replaced.
     @app.before_request
     def force_password_change():
-        allowed = ('auth.change_password', 'auth.logout', 'static')
+        # Allow the auth routes themselves through — blocking auth.login here
+        # creates a loop: / → login → change_password → login → ...
+        allowed = ('auth.login', 'auth.change_password', 'auth.logout', 'static')
         if session.get('must_change') and request.endpoint not in allowed:
             return redirect(url_for('auth.change_password'))
 

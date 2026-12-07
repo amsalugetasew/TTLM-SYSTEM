@@ -10,7 +10,14 @@ auth_bp = Blueprint('auth', __name__)
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
     if 'user_id' in session:
-        return redirect(url_for('index'))
+        # Avoid a loop: if the session exists but role is unrecognised, clear it.
+        role = session.get('role')
+        if role == 'member':
+            return redirect(url_for('lms.portal'))
+        if role in ('admin', 'librarian'):
+            return redirect(url_for('lms.dashboard'))
+        # Stale/corrupt session — clear and show the login form.
+        session.clear()
 
     if request.method == 'POST':
         username = (request.form.get('username') or '').strip().lower()
@@ -44,8 +51,11 @@ def logout():
 
 @auth_bp.route('/change-password', methods=['GET', 'POST'])
 def change_password():
+    if 'user_id' not in session:
+        return redirect(url_for('auth.login'))
     user = db.one('SELECT * FROM users WHERE id = %s', (session['user_id'],))
     if not user:
+        session.clear()
         return redirect(url_for('auth.login'))
 
     if request.method == 'POST':
