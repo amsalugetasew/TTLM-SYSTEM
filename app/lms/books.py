@@ -224,8 +224,8 @@ def book_import():
             flash('Row errors: ' + '; '.join(result['errors'][:5]), 'error')
         return redirect(url_for('lms.books_list'))
 
-    return render_template('lms/import.html', kind='books',
-                           columns=BOOK_COLUMNS)
+    # Fallback GET — redirect to books list (import is now modal-only)
+    return redirect(url_for('lms.books_list'))
 
 
 def _import_books_xlsx(fileobj):
@@ -235,53 +235,68 @@ def _import_books_xlsx(fileobj):
     if not rows:
         raise ValueError('The file is empty.')
 
-    header = {str(h).strip().lower(): i for i, h in enumerate(rows[0]) if h}
-    col = {c: header.get(c, header.get(c.replace('_', ' '), None)) for c in BOOK_COLUMNS}
-    if col['title'] is None:
+    # Normalise header: strip whitespace, lowercase, replace spaces with underscores
+    raw_header = rows[0]
+    header = {}
+    for i, h in enumerate(raw_header):
+        if h is not None:
+            key = str(h).strip().lower().replace(' ', '_')
+            header[key] = i
+
+    col = {c: header.get(c) for c in BOOK_COLUMNS}
+    if col.get('title') is None:
         raise ValueError('A "title" column is required in the first row.')
-    if col['book_code'] is None:
+    if col.get('book_code') is None:
         raise ValueError('A "book_code" column is required in the first row.')
 
     added = updated = skipped = 0
     errors = []
     prefix = db.setting('book_prefix', 'B')
+
     for n, row in enumerate(rows[1:], start=2):
         if row is None or all(v is None for v in row):
             continue
-        get = lambda c: (row[col[c]] if col[c] is not None and col[c] < len(row) else None)
-        book_code = s(get('book_code'))
-        title = s(get('title')) or 'Untitled'
-        values = {
-            'author': s(get('author')), 'isbn': s(get('isbn')),
-            'category': s(get('category')),
-            'language': s(get('language')) or 'en',
-            'publisher': s(get('publisher')),
-            'publication_year': parse_int(excel_cell(get('publication_year'))),
-            'shelf': s(get('shelf')),
-            'copy_status': s(get('copy_status')) or 'active',
-            'max_borrow_days': parse_int(excel_cell(get('max_borrow_days')), 14) or 14,
-            'notes': s(get('notes')),
-        }
-        if not book_code:
-            book_code = next_code('books', 'book_code', prefix)
 
-        existing = db.one('SELECT * FROM books WHERE book_code = %s', (book_code,))
-        if existing:
-            # Fill only NULL/empty columns.
-            updates, uparams = [], []
-            for c, v in values.items():
-                if v is not None and v != '' and (existing[c] is None or existing[c] == ''):
-                    updates.append(f'{c} = %s')
-                    uparams.append(v)
-            if updates:
-                db.execute(
-                    f'UPDATE books SET {", ".join(updates)}, updated_at = now() '
-                    'WHERE id = %s', uparams + [existing['id']])
-                updated += 1
+        def get(c):
+            idx = col.get(c)
+            if idx is None or idx >= len(row):
+                return None
+            return row[idx]
+
+        try:
+            book_code = s(get('book_code'))
+            title     = s(get('title')) or 'Untitled'
+            values = {
+                'author':           s(get('author')),
+                'isbn':             s(get('isbn')),
+                'category':         s(get('category')),
+                'language':         s(get('language')) or 'en',
+                'publisher':        s(get('publisher')),
+                'publication_year': parse_int(excel_cell(get('publication_year'))),
+                'shelf':            s(get('shelf')),
+                'copy_status':      s(get('copy_status')) or 'active',
+                'max_borrow_days':  parse_int(excel_cell(get('max_borrow_days')), 14) or 14,
+                'notes':            s(get('notes')),
+            }
+            if not book_code:
+                book_code = next_code('books', 'book_code', prefix)
+
+            existing = db.one('SELECT * FROM books WHERE book_code = %s', (book_code,))
+            if existing:
+                updates, uparams = [], []
+                for c, v in values.items():
+                    if v is not None and v != '' and (existing.get(c) is None or existing.get(c) == ''):
+                        updates.append(f'{c} = %s')
+                        uparams.append(v)
+                if updates:
+                    db.execute(
+                        f'UPDATE books SET {", ".join(updates)}, updated_at = now() '
+                        'WHERE id = %s', uparams + [existing['id']])
+                    db.commit()
+                    updated += 1
+                else:
+                    skipped += 1
             else:
-                skipped += 1
-        else:
-            try:
                 db.execute(
                     'INSERT INTO books (book_code, title, author, isbn, category, '
                     'language, publisher, publication_year, shelf, copy_status, '
@@ -292,13 +307,14 @@ def _import_books_xlsx(fileobj):
                      values['publication_year'], values['shelf'],
                      values['copy_status'], values['max_borrow_days'],
                      values['notes'], session_user_id()))
+                db.commit()
                 added += 1
-            except Exception as e:
-                errors.append(f'row {n}: {e}')
-                db.rollback()
-    db.commit()
-    log_audit('BOOK_IMPORT', 'book', '', f'added={added} updated={updated} skipped={skipped}')
-    db.commit()
+
+        except Exception as e:
+            errors.append(f'Row {n}: {e}')
+
+    log_audit('BOOK_IMPORT', 'book', '',
+              f'added={added} updated={updated} skipped={skipped} errors={len(errors)}')
     return {'added': added, 'updated': updated, 'skipped': skipped, 'errors': errors}
 
 

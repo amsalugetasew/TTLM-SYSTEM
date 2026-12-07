@@ -258,8 +258,8 @@ def member_import():
             flash('Row errors: ' + '; '.join(result['errors'][:5]), 'error')
         return redirect(url_for('lms.members_list'))
 
-    return render_template('lms/import.html', kind='members',
-                           columns=MEMBER_COLUMNS)
+    # Fallback GET — redirect to members list (import is now modal-only)
+    return redirect(url_for('lms.members_list'))
 
 
 def _import_members_xlsx(fileobj):
@@ -269,48 +269,66 @@ def _import_members_xlsx(fileobj):
     if not rows:
         raise ValueError('The file is empty.')
 
-    header = {str(h).strip().lower(): i for i, h in enumerate(rows[0]) if h}
-    col = {c: header.get(c, header.get(c.replace('_', ' '), None)) for c in MEMBER_COLUMNS}
-    if col['full_name'] is None and col['member_code'] is None:
+    # Normalise header
+    raw_header = rows[0]
+    header = {}
+    for i, h in enumerate(raw_header):
+        if h is not None:
+            key = str(h).strip().lower().replace(' ', '_')
+            header[key] = i
+
+    col = {c: header.get(c) for c in MEMBER_COLUMNS}
+    if col.get('full_name') is None and col.get('member_code') is None:
         raise ValueError('"member_code" and "full_name" columns are required.')
 
     added = updated = skipped = 0
     errors = []
     prefix = db.setting('member_prefix', 'M')
+
     for n, row in enumerate(rows[1:], start=2):
         if row is None or all(v is None for v in row):
             continue
-        get = lambda c: (row[col[c]] if col[c] is not None and col[c] < len(row) else None)
-        mc = s(get('member_code'))
-        full_name = s(get('full_name'))
-        if not full_name:
+
+        def get(c):
+            idx = col.get(c)
+            if idx is None or idx >= len(row):
+                return None
+            return row[idx]
+
+        try:
+            mc = s(get('member_code'))
+            full_name = s(get('full_name'))
+            if not full_name:
+                if not mc:
+                    errors.append(f'Row {n}: no member_code / full_name')
+                    continue
+                full_name = mc
             if not mc:
-                errors.append(f'row {n}: no member_code / full_name')
-                continue
-            full_name = mc
-        if not mc:
-            mc = next_code('members', 'member_code', prefix)
+                mc = next_code('members', 'member_code', prefix)
 
-        values = {'phone': s(get('phone')), 'address': s(get('address')),
-                  'status': s(get('status')) or 'active', 'notes': s(get('notes'))}
+            values = {
+                'phone':   s(get('phone')),
+                'address': s(get('address')),
+                'status':  s(get('status')) or 'active',
+                'notes':   s(get('notes')),
+            }
 
-        existing = db.one('SELECT * FROM members WHERE member_code = %s', (mc,))
-        if existing:
-            # Member exists: only fill columns that are currently NULL/empty.
-            updates, uparams = [], []
-            for c, v in values.items():
-                if v is not None and v != '' and (existing[c] is None or existing[c] == ''):
-                    updates.append(f'{c} = %s')
-                    uparams.append(v)
-            if updates:
-                db.execute(
-                    f'UPDATE members SET {", ".join(updates)}, updated_at = now() '
-                    'WHERE id = %s', uparams + [existing['id']])
-                updated += 1
+            existing = db.one('SELECT * FROM members WHERE member_code = %s', (mc,))
+            if existing:
+                updates, uparams = [], []
+                for c, v in values.items():
+                    if v is not None and v != '' and (existing.get(c) is None or existing.get(c) == ''):
+                        updates.append(f'{c} = %s')
+                        uparams.append(v)
+                if updates:
+                    db.execute(
+                        f'UPDATE members SET {", ".join(updates)}, updated_at = now() '
+                        'WHERE id = %s', uparams + [existing['id']])
+                    db.commit()
+                    updated += 1
+                else:
+                    skipped += 1
             else:
-                skipped += 1
-        else:
-            try:
                 username = mc.lower()
                 if db.one('SELECT id FROM users WHERE LOWER(username) = %s', (username,)):
                     username = f"{mc.lower()}_{full_name[:4].lower().replace(' ', '')}"
@@ -324,14 +342,14 @@ def _import_members_xlsx(fileobj):
                     'status, notes, user_id) VALUES (%s,%s,%s,%s,%s,%s,%s)',
                     (mc, full_name, values['phone'], values['address'],
                      values['status'], values['notes'], uid))
+                db.commit()
                 added += 1
-            except Exception as e:
-                errors.append(f'row {n}: {e}')
-                db.rollback()
-    db.commit()
+
+        except Exception as e:
+            errors.append(f'Row {n}: {e}')
+
     log_audit('MEMBER_IMPORT', 'member', '',
-              f'added={added} updated={updated} skipped={skipped}')
-    db.commit()
+              f'added={added} updated={updated} skipped={skipped} errors={len(errors)}')
     return {'added': added, 'updated': updated, 'skipped': skipped, 'errors': errors}
 
 
