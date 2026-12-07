@@ -1,3 +1,4 @@
+import os
 from flask import Flask, session, redirect, url_for, request
 
 from app import db as database
@@ -6,6 +7,14 @@ from app import db as database
 def create_app():
     app = Flask(__name__, template_folder='templates', static_folder='static')
     app.config.from_object('config.Config')
+
+    # Trust the X-Forwarded-Proto / X-Forwarded-Host headers that Render's
+    # TLS-terminating proxy injects.  Without this, Flask thinks every request
+    # is plain HTTP, generates http:// redirect URLs, and the Secure cookie
+    # flag never matches — causing an infinite redirect loop on HTTPS hosts.
+    if os.environ.get('RENDER'):
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
     database.init_db(app)
     app.teardown_appcontext(database.close_db)
