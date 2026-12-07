@@ -11,8 +11,10 @@ def create_app():
 
     # Render terminates TLS at its load balancer and forwards plain HTTP to
     # gunicorn with X-Forwarded-Proto: https.  ProxyFix makes Flask trust that
-    # header so request.scheme == 'https', url_for() builds https:// links,
-    # and Flask sets the Secure flag on the session cookie automatically.
+    # header so request.scheme == 'https' and url_for() builds https:// links.
+    # SESSION_COOKIE_SECURE is set explicitly in Config (keyed off the RENDER
+    # env var) instead of relying on Flask's auto-detection, which checks the
+    # raw socket scheme and misses the proxy layer.
     # Applied unconditionally — harmless in local dev (no X-Forwarded-* headers
     # are present there) and avoids the double-wrap bug from gating on RENDER.
     app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)

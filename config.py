@@ -22,19 +22,22 @@ class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY', 'change-me-in-production')
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB upload limit
 
-    # On Render, the load balancer terminates TLS and forwards plain HTTP to
-    # gunicorn.  ProxyFix makes Flask see request.scheme == 'https', but
-    # url_for() still builds http:// links unless PREFERRED_URL_SCHEME is also
-    # set.  Without it Flask generates http:// redirects, Render upgrades them
-    # back to https://, and the cycle repeats — ERR_TOO_MANY_REDIRECTS.
-    # Set PREFERRED_URL_SCHEME=https in the Render environment variables.
-    PREFERRED_URL_SCHEME = os.environ.get('PREFERRED_URL_SCHEME', 'http')
-
-    # Session cookie settings — works correctly on both local and Render.
-    # We do NOT set SESSION_COOKIE_SECURE=True here because ProxyFix makes
-    # Flask aware it's on HTTPS, so Flask sets Secure automatically when the
-    # request is HTTPS. Setting it manually to True breaks local dev and can
-    # cause the cookie to be dropped if ProxyFix hasn't run yet.
+    # Render terminates TLS at its load balancer and sends plain HTTP to
+    # gunicorn with X-Forwarded-Proto: https.  ProxyFix (applied in
+    # create_app) makes Flask trust that header so request.scheme == 'https'.
+    #
+    # SESSION_COOKIE_SECURE must be set explicitly here.  Flask's
+    # "auto-secure" behaviour checks request.is_secure at the moment it
+    # writes the Set-Cookie header, but that happens *after* the response is
+    # built and the internal socket is still plain HTTP — so the flag never
+    # gets set, the browser discards the cookie on the next HTTPS request,
+    # the session is always empty, and / → /auth/login loops forever.
+    #
+    # On Render: set the env var RENDER=true (Render sets it automatically).
+    # Locally the var is absent so the cookie stays plain (no Secure flag),
+    # which is correct for http://127.0.0.1.
+    _ON_RENDER = bool(os.environ.get('RENDER'))
+    SESSION_COOKIE_SECURE = _ON_RENDER
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
 
