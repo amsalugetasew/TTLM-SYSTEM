@@ -43,12 +43,15 @@ def create_app():
         uid = session.get('user_id')
         user = database.one('SELECT id, username, role FROM users WHERE id = %s', (uid,)) if uid else None
         member = database.one('SELECT id, member_code, user_id FROM members WHERE user_id = %s', (uid,)) if uid else None
+        # List member rows whose user_id is NULL (unlinked) for diagnostics
+        unlinked_members = database.q('SELECT id, member_code, full_name FROM members WHERE user_id IS NULL LIMIT 20')
         return jsonify({
             'session_user_id': uid,
             'session_user_id_type': type(uid).__name__,
             'session_role': session.get('role'),
             'user_row': user,
             'member_row': member,
+            'unlinked_members': unlinked_members,
         })
 
     @app.route('/')

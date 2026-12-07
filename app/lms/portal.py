@@ -13,14 +13,24 @@ from app.lms.circulation import _loan_query
 def _my_member():
     """Return the member row for the logged-in user.
 
-    Staff/admin have no member record — redirect them to the dashboard
-    instead of showing a 403.
+    Staff/admin have no member record — redirect them to the dashboard.
+    Regular members whose user account has no linked member record get a
+    clear flash message rather than a silent 403.
     """
-    m = db.one('SELECT * FROM members WHERE user_id = %s', (int(session['user_id']),))
+    uid = session.get('user_id')
+    if not uid:
+        return redirect(url_for('auth.login'))
+    m = db.one('SELECT * FROM members WHERE user_id = %s', (int(uid),))
     if not m:
         if is_staff():
             return redirect(url_for('lms.dashboard'))
-        abort(403)
+        # Member account exists but has no member record — likely created
+        # without a linked member profile.  Show a clear message.
+        flash(
+            'Your account is not linked to a member profile. '
+            'Please ask the librarian to link your account.',
+            'error')
+        return redirect(url_for('auth.login'))
     return m
 
 
