@@ -8,38 +8,54 @@
 </head>
 <body>
 {% if current_user %}
+<!-- Mobile top bar -->
+<header class="topbar">
+  <button class="hamburger" id="menuToggle" aria-label="Open menu">
+    <span></span><span></span><span></span>
+  </button>
+  <div class="topbar-brand">
+    <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="">
+    <span>{{ library_name }}</span>
+  </div>
+  <a class="topbar-logout" href="{{ url_for('auth.logout') }}" title="Log out">&#x2715;</a>
+</header>
+
+<!-- Sidebar overlay (mobile) -->
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
 <div class="layout">
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
     <div class="brand">
       <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="">
       <span>{{ library_name }}</span>
     </div>
     <nav>
       {% if is_staff %}
-        <a href="{{ url_for('lms.dashboard') }}">Dashboard</a>
-        <a href="{{ url_for('lms.requests_queue') }}">Requests{% if pending_requests %} <span class="badge">{{ pending_requests }}</span>{% endif %}</a>
-        <a href="{{ url_for('lms.loans_active') }}">Active loans</a>
-        <a href="{{ url_for('lms.loans_overdue') }}">Overdue</a>
-        <a href="{{ url_for('lms.returns') }}">Returns</a>
-        <a href="{{ url_for('lms.books_list') }}">Books</a>
-        <a href="{{ url_for('lms.members_list') }}">Members</a>
-        <a href="{{ url_for('lms.reports') }}">Reports</a>
+        <a href="{{ url_for('lms.dashboard') }}">📊 Dashboard</a>
+        <a href="{{ url_for('lms.requests_queue') }}">📥 Requests{% if pending_requests %} <span class="badge">{{ pending_requests }}</span>{% endif %}</a>
+        <a href="{{ url_for('lms.loans_active') }}">📖 Active Loans</a>
+        <a href="{{ url_for('lms.loans_overdue') }}">⚠️ Overdue</a>
+        <a href="{{ url_for('lms.returns') }}">↩️ Returns</a>
+        <a href="{{ url_for('lms.books_list') }}">📚 Books</a>
+        <a href="{{ url_for('lms.members_list') }}">👥 Members</a>
+        <a href="{{ url_for('lms.reports') }}">📈 Reports</a>
         {% if current_user.role == 'admin' %}
           <div class="nav-group">Admin</div>
-          <a href="{{ url_for('admin.users') }}">Users</a>
-          <a href="{{ url_for('admin.settings') }}">Settings</a>
-          <a href="{{ url_for('admin.audit') }}">Audit log</a>
+          <a href="{{ url_for('admin.users') }}">🔑 Users</a>
+          <a href="{{ url_for('admin.settings') }}">⚙️ Settings</a>
+          <a href="{{ url_for('admin.audit') }}">🗒️ Audit Log</a>
         {% endif %}
       {% else %}
-        <a href="{{ url_for('lms.portal') }}">My library</a>
+        <a href="{{ url_for('lms.portal') }}">📖 My Library</a>
       {% endif %}
     </nav>
     <div class="sidebar-foot">
       <div class="user-chip">{{ current_user.display_name }}<small>{{ current_user.role }}</small></div>
-      <a class="btn ghost" href="{{ url_for('auth.account') }}">Profile</a>
-      <a class="btn ghost" href="{{ url_for('auth.logout') }}">Log out</a>
+      <a class="btn ghost sm" href="{{ url_for('auth.account') }}">Profile</a>
+      <a class="btn ghost sm" href="{{ url_for('auth.logout') }}">Log out</a>
     </div>
   </aside>
+
   <main class="content">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% for cat, msg in messages %}

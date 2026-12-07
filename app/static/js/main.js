@@ -94,6 +94,41 @@ document.addEventListener('DOMContentLoaded', function () {
     if (a.getAttribute('href') === path) a.classList.add('active');
   });
 
+  /* ── Mobile sidebar toggle ───────────────────────────── */
+  var toggle  = document.getElementById('menuToggle');
+  var sidebar = document.getElementById('sidebar');
+  var overlay = document.getElementById('sidebarOverlay');
+
+  function openSidebar() {
+    sidebar && sidebar.classList.add('open');
+    overlay && overlay.classList.add('show');
+    toggle  && toggle.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSidebar() {
+    sidebar && sidebar.classList.remove('open');
+    overlay && overlay.classList.remove('show');
+    toggle  && toggle.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  if (toggle) {
+    toggle.addEventListener('click', function () {
+      sidebar && sidebar.classList.contains('open') ? closeSidebar() : openSidebar();
+    });
+  }
+  if (overlay) {
+    overlay.addEventListener('click', closeSidebar);
+  }
+  /* Close sidebar when a nav link is tapped on mobile */
+  if (sidebar) {
+    sidebar.querySelectorAll('nav a').forEach(function (a) {
+      a.addEventListener('click', function () {
+        if (window.innerWidth <= 768) closeSidebar();
+      });
+    });
+  }
+
   /* ── Auto-dismiss flash messages ─────────────────────── */
   document.querySelectorAll('.flash').forEach(function (el) {
     setTimeout(function () {
