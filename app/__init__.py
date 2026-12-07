@@ -16,7 +16,11 @@ def create_app():
         from werkzeug.middleware.proxy_fix import ProxyFix
         app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
-    database.init_db(app)
+    try:
+        database.init_db(app)
+    except Exception as e:
+        import logging
+        logging.getLogger(__name__).error('init_db failed (continuing): %s', e)
     app.teardown_appcontext(database.close_db)
 
     from app.auth.routes import auth_bp
@@ -29,12 +33,21 @@ def create_app():
     @app.context_processor
     def inject_globals():
         from app.helpers import current_user, is_staff
-        user = current_user()
+        try:
+            user = current_user()
+        except Exception:
+            user = None
         pending = 0
-        if is_staff():
-            pending = database.scalar(
-                "SELECT COUNT(*) FROM borrow_requests WHERE status = 'pending'") or 0
-        lib = database.setting('library_name', 'Community Library')
+        try:
+            if is_staff():
+                pending = database.scalar(
+                    "SELECT COUNT(*) FROM borrow_requests WHERE status = 'pending'") or 0
+        except Exception:
+            pending = 0
+        try:
+            lib = database.setting('library_name', 'Community Library')
+        except Exception:
+            lib = 'Community Library'
         return dict(current_user=user, is_staff=is_staff(),
                     pending_requests=pending, library_name=lib)
 
@@ -47,6 +60,12 @@ def create_app():
         allowed = ('auth.login', 'auth.change_password', 'auth.logout', 'static')
         if session.get('must_change') and request.endpoint not in allowed:
             return redirect(url_for('auth.change_password'))
+
+    @app.route('/ping')
+    def ping():
+        """Zero-dependency health check — no DB, no session, no redirects."""
+        from flask import jsonify
+        return jsonify({'status': 'ok', 'render': bool(os.environ.get('RENDER'))})
 
     @app.route('/debug-session')
     def debug_session():
