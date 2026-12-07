@@ -17,7 +17,7 @@
   <div class="stat warn"><div class="n">{{ '%.2f'|format(stats.fines_outstanding) }}</div><div class="l">Fines outstanding</div></div>
 </div>
 
-<div style="display:grid;grid-template-columns:2fr 1fr;gap:16px">
+<div class="dash-chart-grid">
   <div class="panel"><h2>Loans per month (last 12)</h2>
     <div class="chart-box"><canvas id="chMonthly"></canvas></div></div>
   <div class="panel"><h2>Requests by status</h2>
@@ -26,29 +26,32 @@
 <div class="panel"><h2>Books by category</h2>
   <div class="chart-box"><canvas id="chCat"></canvas></div></div>
 
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+<div class="dash-table-grid">
   <div class="panel"><h2>Due in the next 3 days</h2>
+    <div class="table-wrap" style="margin-bottom:0">
     <table><tbody>
     {% for d in due_soon %}
       <tr><td>{{ d.title }}</td><td>{{ d.full_name }}</td><td>{{ d.due_at }}</td></tr>
     {% else %}<tr><td class="hint">Nothing due soon.</td></tr>{% endfor %}
-    </tbody></table></div>
+    </tbody></table></div></div>
   <div class="panel"><h2>Overdue</h2>
+    <div class="table-wrap" style="margin-bottom:0">
     <table><tbody>
     {% for o in overdue %}
       <tr><td>{{ o.title }}</td><td>{{ o.full_name }}</td>
           <td><span class="tag bad">{{ o.days_overdue }}d late</span></td></tr>
     {% else %}<tr><td class="hint">No overdue books.</td></tr>{% endfor %}
-    </tbody></table></div>
+    </tbody></table></div></div>
 </div>
 
 <div class="panel"><h2>Latest requests</h2>
+  <div class="table-wrap" style="margin-bottom:0">
   <table><tbody>
   {% for r in latest_requests %}
     <tr><td>{{ r.title }}</td><td>{{ r.full_name }}</td>
         <td><span class="tag {{ {'pending':'warn','fulfilled':'ok','rejected':'bad'}.get(r.status, 'muted') }}">{{ r.status }}</span></td></tr>
   {% else %}<tr><td class="hint">No requests yet.</td></tr>{% endfor %}
-  </tbody></table></div>
+  </tbody></table></div></div>
 {% endblock %}
 {% block scripts %}
 <script>

@@ -292,9 +292,8 @@ img { display: block; max-width: 100%; }
   /* Stack page-head actions below title */
   .page-head { flex-direction: column; align-items: flex-start; }
 
-  /* Tables scroll horizontally */
-  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  table { min-width: 520px; }
+  /* Tables scroll horizontally inside their wrapper */
+  .table-wrap { border-radius: var(--r-md); }
 
   /* Cards fill width */
   .cards { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
@@ -317,6 +316,15 @@ img { display: block; max-width: 100%; }
   .btn { padding: 7px 13px; font-size: 13px; }
   .stat .n { font-size: 24px; }
   h1 { font-size: 19px; }
+}
+
+/* ── Dashboard responsive grids ─────────────────────────────── */
+.dash-chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+.dash-table-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+@media (max-width: 768px) {
+  .dash-chart-grid,
+  .dash-table-grid { grid-template-columns: 1fr; }
 }
 
 /* ── Page header ─────────────────────────────────────────────── */
@@ -373,7 +381,8 @@ h3 { font-size: 13.5px; font-weight: 600; color: var(--ink-2); margin-bottom: 10
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--r-lg);
-  overflow: hidden;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
   box-shadow: var(--shadow-sm);
   margin-bottom: 20px;
 }

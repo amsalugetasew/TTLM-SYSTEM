@@ -33,9 +33,7 @@
       {% if is_staff %}
         <a href="{{ url_for('lms.dashboard') }}">📊 Dashboard</a>
         <a href="{{ url_for('lms.requests_queue') }}">📥 Requests{% if pending_requests %} <span class="badge">{{ pending_requests }}</span>{% endif %}</a>
-        <a href="{{ url_for('lms.loans_active') }}">📖 Active Loans</a>
-        <a href="{{ url_for('lms.loans_overdue') }}">⚠️ Overdue</a>
-        <a href="{{ url_for('lms.returns') }}">↩️ Returns</a>
+        <a href="{{ url_for('lms.loans_active') }}">📖 Loans</a>
         <a href="{{ url_for('lms.books_list') }}">📚 Books</a>
         <a href="{{ url_for('lms.members_list') }}">👥 Members</a>
         <a href="{{ url_for('lms.reports') }}">📈 Reports</a>
