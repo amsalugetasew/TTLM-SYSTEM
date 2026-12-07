@@ -9,14 +9,16 @@ auth_bp = Blueprint('auth', __name__)
 
 @auth_bp.route('/login', methods=['GET', 'POST'])
 def login():
+    # If already authenticated, go straight to the right page — no index hop.
     if 'user_id' in session:
-        # Avoid a loop: if the session exists but role is unrecognised, clear it.
-        role = session.get('role')
+        role = session.get('role', '')
+        if session.get('must_change'):
+            return redirect(url_for('auth.change_password'))
         if role == 'member':
             return redirect(url_for('lms.portal'))
         if role in ('admin', 'librarian'):
             return redirect(url_for('lms.dashboard'))
-        # Stale/corrupt session — clear and show the login form.
+        # Unrecognised role or stale cookie — wipe it and show the form.
         session.clear()
 
     if request.method == 'POST':
@@ -55,6 +57,8 @@ def change_password():
         return redirect(url_for('auth.login'))
     user = db.one('SELECT * FROM users WHERE id = %s', (session['user_id'],))
     if not user:
+        # User deleted — clear the stale session and go to login (not a loop
+        # because login will see an empty session and render the form).
         session.clear()
         return redirect(url_for('auth.login'))
 
@@ -76,7 +80,11 @@ def change_password():
             session['must_change'] = False
             log_audit('PASSWORD_CHANGE', 'user', session['user_id'])
             flash('Password updated. Welcome!', 'success')
-            return redirect(url_for('index'))
+            # Go directly — not through index — to avoid any redirect chain.
+            role = session.get('role', '')
+            if role == 'member':
+                return redirect(url_for('lms.portal'))
+            return redirect(url_for('lms.dashboard'))
 
     return render_template('auth/change_password.html')
 
