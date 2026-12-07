@@ -4,11 +4,12 @@
 <div class="page-head">
   <h1>{{ member.full_name }} <span class="tag {{ 'ok' if member.status == 'active' else 'bad' }}">{{ member.status }}</span></h1>
   <div class="actions">
-    <a class="btn" href="{{ url_for('lms.member_edit', mid=member.id) }}">Edit</a>
+    <a class="btn ghost" href="{{ url_for('lms.member_edit', mid=member.id) }}">Edit</a>
     <form method="post" action="{{ url_for('lms.member_reset_password', mid=member.id) }}"
           onsubmit="return confirm('Reset password to the member code?')">
       <button class="btn ghost" style="width:auto" type="submit">Reset password</button>
     </form>
+    <button class="btn bad" data-modal-open="modal-member-del">Delete</button>
   </div>
 </div>
 <div class="cards">
@@ -23,6 +24,7 @@
 </div>
 
 <div class="panel"><h2>Borrowing history</h2>
+  <div class="table-wrap" style="margin-bottom:0">
   <table>
     <thead><tr><th>Loan</th><th>Book</th><th>Borrowed</th><th>Due</th><th>Returned</th><th>On time</th></tr></thead>
     <tbody>
@@ -39,17 +41,40 @@
     {% else %}<tr><td class="hint" colspan="6">No loans yet.</td></tr>{% endfor %}
     </tbody>
   </table>
+  </div>
 </div>
 
 <div class="panel"><h2>Requests</h2>
+  <div class="table-wrap" style="margin-bottom:0">
   <table>
     <thead><tr><th>Request</th><th>Book</th><th>Status</th><th>Asked</th></tr></thead>
     <tbody>
     {% for r in requests %}
       <tr><td>{{ r.request_code }}</td><td>{{ r.title }}</td>
-          <td><span class="tag">{{ r.status }}</span></td><td>{{ r.requested_at.strftime('%Y-%m-%d %H:%M') }}</td></tr>
+          <td><span class="tag">{{ r.status }}</span></td><td>{{ r.requested_at.strftime('%Y-%m-%d') }}</td></tr>
     {% else %}<tr><td class="hint" colspan="4">No requests.</td></tr>{% endfor %}
     </tbody>
   </table>
+  </div>
+</div>
+
+{# ── Delete confirmation modal ────────────────────────────── #}
+<div class="modal-overlay" id="modal-member-del">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h2>Delete member?</h2>
+      <button class="modal-close" data-modal-close>×</button>
+    </div>
+    <div class="modal-body">
+      <p>Are you sure you want to delete <strong>{{ member.full_name }}</strong> ({{ member.member_code }})?</p>
+      <p class="hint" style="margin-top:8px">This also removes their loan history, requests, and login account. Members with active loans cannot be deleted.</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn ghost" data-modal-close>Cancel</button>
+      <form method="post" action="{{ url_for('lms.member_delete', mid=member.id) }}">
+        <button type="submit" class="btn bad">Yes, delete</button>
+      </form>
+    </div>
+  </div>
 </div>
 {% endblock %}

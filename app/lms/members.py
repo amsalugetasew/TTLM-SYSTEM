@@ -193,6 +193,31 @@ def _save_member(mid):
     return None
 
 
+@lms_bp.route('/members/<int:mid>/delete', methods=['POST'])
+@staff_required
+def member_delete(mid):
+    member = db.one('SELECT * FROM members WHERE id = %s', (mid,))
+    if not member:
+        abort(404)
+    open_loans = db.scalar(
+        'SELECT COUNT(*) FROM loans WHERE member_id = %s AND returned_at IS NULL', (mid,))
+    if open_loans:
+        flash('Cannot delete a member with active loans. Return all books first.', 'error')
+        return redirect(url_for('lms.member_detail', mid=mid))
+    # Delete related records, then the member and their user account
+    db.execute('DELETE FROM borrow_requests WHERE member_id = %s', (mid,))
+    db.execute('DELETE FROM loans WHERE member_id = %s', (mid,))
+    uid = member.get('user_id')
+    db.execute('DELETE FROM members WHERE id = %s', (mid,))
+    if uid:
+        db.execute('DELETE FROM audit_logs WHERE actor_id = %s', (uid,))
+        db.execute('DELETE FROM users WHERE id = %s', (uid,))
+    log_audit('MEMBER_DELETED', 'member', member['member_code'])
+    db.commit()
+    flash(f'Member "{member["full_name"]}" deleted.', 'success')
+    return redirect(url_for('lms.members_list'))
+
+
 @lms_bp.route('/members/<int:mid>/reset-password', methods=['POST'])
 @staff_required
 def member_reset_password(mid):

@@ -6,8 +6,7 @@
   <h1>Books <span class="text-muted fw-600" style="font-size:16px">({{ total }})</span></h1>
   <div class="actions">
     <button class="btn" data-modal-open="modal-book-new">+ Add book</button>
-    <a class="btn ghost" href="{{ url_for('lms.book_import') }}">Import Excel</a>
-    <a class="btn ghost" href="{{ url_for('lms.book_template') }}">Template</a>
+    <button class="btn ghost" data-modal-open="modal-book-import">Import Excel</button>
   </div>
 </div>
 
@@ -44,7 +43,7 @@
     <thead>
       <tr>
         <th>Code</th><th>Title</th><th>Author</th>
-        <th>Category</th><th>Shelf</th><th>Status</th><th>Availability</th>
+        <th>Category</th><th>Shelf</th><th>Status</th><th>Availability</th><th>Actions</th>
       </tr>
     </thead>
     <tbody>
@@ -57,14 +56,72 @@
         <td class="text-muted">{{ b.shelf or '—' }}</td>
         <td><span class="tag {{ 'ok' if b.copy_status == 'active' else 'bad' }}">{{ b.copy_status }}</span></td>
         <td><span class="tag {{ {'available':'ok','borrowed':'warn'}.get(b.availability, 'bad') }}">{{ b.availability }}</span></td>
+        <td style="white-space:nowrap">
+          <a class="btn sm ghost" href="{{ url_for('lms.book_edit', bid=b.id) }}">Edit</a>
+          <button class="btn sm bad" data-modal-open="modal-book-del-{{ b.id }}">Delete</button>
+        </td>
       </tr>
     {% else %}
-      <tr><td colspan="7" class="hint" style="text-align:center;padding:32px">No books found.</td></tr>
+      <tr><td colspan="8" class="hint" style="text-align:center;padding:32px">No books found.</td></tr>
     {% endfor %}
     </tbody>
   </table>
 </div>
 {% include 'partials/pagination.html' %}
+
+{# ── Delete confirmation modals ───────────────────────────── #}
+{% for b in books %}
+<div class="modal-overlay" id="modal-book-del-{{ b.id }}">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <h2>Delete book?</h2>
+      <button class="modal-close" data-modal-close>×</button>
+    </div>
+    <div class="modal-body">
+      <p>Are you sure you want to delete <strong>{{ b.title }}</strong> ({{ b.book_code }})?</p>
+      <p class="hint" style="margin-top:8px">This also removes all loan and request history for this book. Books with active loans cannot be deleted.</p>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn ghost" data-modal-close>Cancel</button>
+      <form method="post" action="{{ url_for('lms.book_delete', bid=b.id) }}">
+        <button type="submit" class="btn bad">Yes, delete</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+{# ── Import Excel modal ───────────────────────────────────── #}
+<div class="modal-overlay" id="modal-book-import">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Import books from Excel</h2>
+      <button class="modal-close" data-modal-close>×</button>
+    </div>
+    <div class="modal-body">
+      <p class="modal-hint">
+        Upload an <code>.xlsx</code> file based on the template. Existing books (matched by code) are updated only where fields are blank; new books are inserted.
+      </p>
+      <p class="modal-hint">
+        Required columns: <strong>book_code, title</strong><br>
+        Optional: author, isbn, category, language, publisher, publication_year, shelf, copy_status, max_borrow_days, notes
+      </p>
+      <a class="btn ghost sm" href="{{ url_for('lms.book_template') }}" style="margin-bottom:16px;display:inline-flex">
+        ⬇ Download template (.xlsx)
+      </a>
+      <form method="post" action="{{ url_for('lms.book_import') }}" enctype="multipart/form-data">
+        <div class="field">
+          <label>Select Excel file (.xlsx)</label>
+          <input type="file" name="file" accept=".xlsx,.xls" required>
+        </div>
+        <div class="modal-footer" style="padding:0;margin-top:12px">
+          <button type="button" class="btn ghost" data-modal-close>Cancel</button>
+          <button type="submit" class="btn">Import</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
 
 {# ── Add Book Modal ───────────────────────────────────────── #}
 <div class="modal-overlay" id="modal-book-new">

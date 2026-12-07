@@ -131,6 +131,28 @@ def book_edit(bid):
     return render_template('lms/book_form.html', book=book, action='edit')
 
 
+@lms_bp.route('/books/<int:bid>/delete', methods=['POST'])
+@staff_required
+def book_delete(bid):
+    book = db.one('SELECT * FROM books WHERE id = %s', (bid,))
+    if not book:
+        abort(404)
+    # Prevent deletion if the book has open loans
+    open_loans = db.scalar(
+        'SELECT COUNT(*) FROM loans WHERE book_id = %s AND returned_at IS NULL', (bid,))
+    if open_loans:
+        flash('Cannot delete a book that has active loans. Return the book first.', 'error')
+        return redirect(url_for('lms.book_detail', bid=bid))
+    # Delete related records first
+    db.execute('DELETE FROM borrow_requests WHERE book_id = %s', (bid,))
+    db.execute('DELETE FROM loans WHERE book_id = %s', (bid,))
+    db.execute('DELETE FROM books WHERE id = %s', (bid,))
+    log_audit('BOOK_DELETED', 'book', book['book_code'])
+    db.commit()
+    flash(f'Book "{book["title"]}" deleted.', 'success')
+    return redirect(url_for('lms.books_list'))
+
+
 def _save_book(bid):
     title = (request.form.get('title') or '').strip()
     if not title:
