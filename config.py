@@ -22,6 +22,14 @@ class Config:
     SECRET_KEY = os.environ.get('SECRET_KEY', 'change-me-in-production')
     MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16 MB upload limit
 
+    # On Render, the load balancer terminates TLS and forwards plain HTTP to
+    # gunicorn.  ProxyFix makes Flask see request.scheme == 'https', but
+    # url_for() still builds http:// links unless PREFERRED_URL_SCHEME is also
+    # set.  Without it Flask generates http:// redirects, Render upgrades them
+    # back to https://, and the cycle repeats — ERR_TOO_MANY_REDIRECTS.
+    # Set PREFERRED_URL_SCHEME=https in the Render environment variables.
+    PREFERRED_URL_SCHEME = os.environ.get('PREFERRED_URL_SCHEME', 'http')
+
     # Session cookie settings — works correctly on both local and Render.
     # We do NOT set SESSION_COOKIE_SECURE=True here because ProxyFix makes
     # Flask aware it's on HTTPS, so Flask sets Secure automatically when the
