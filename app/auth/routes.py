@@ -46,7 +46,10 @@ def login():
 @auth_bp.route('/logout')
 def logout():
     if 'user_id' in session:
-        log_audit('LOGOUT', 'user', session.get('user_id'))
+        try:
+            log_audit('LOGOUT', 'user', session.get('user_id'))
+        except Exception:
+            pass  # user may have been deleted — don't block logout
     session.clear()
     return redirect(url_for('auth.login'))
 

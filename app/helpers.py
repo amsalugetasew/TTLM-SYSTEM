@@ -54,11 +54,25 @@ def admin_required(view):
 
 
 def log_audit(action, record_type='', record_id='', detail=''):
-    _db.execute(
-        'INSERT INTO audit_logs (actor_id, action, record_type, record_id, detail) '
-        'VALUES (%s, %s, %s, %s, %s)',
-        (session.get('user_id'), action, record_type, str(record_id), detail))
-    _db.commit()
+    actor_id = session.get('user_id')
+    try:
+        _db.execute(
+            'INSERT INTO audit_logs (actor_id, action, record_type, record_id, detail) '
+            'VALUES (%s, %s, %s, %s, %s)',
+            (actor_id, action, record_type, str(record_id), detail))
+        _db.commit()
+    except Exception:
+        # If actor_id references a deleted user (FK violation) or the DB is
+        # temporarily unreachable, retry with NULL actor so the audit entry
+        # still lands without crashing the calling request.
+        try:
+            _db.execute(
+                'INSERT INTO audit_logs (actor_id, action, record_type, record_id, detail) '
+                'VALUES (%s, %s, %s, %s, %s)',
+                (None, action, record_type, str(record_id), detail))
+            _db.commit()
+        except Exception:
+            pass  # audit is best-effort — never crash the main request
 
 
 def next_code(table, code_col, prefix):
