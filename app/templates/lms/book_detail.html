@@ -19,12 +19,20 @@
   <div class="stat"><div class="n" style="font-size:16px">{{ book.max_borrow_days }}d</div><div class="l">Max borrow</div></div>
 </div>
 
-{# ── Barcode ──────────────────────────────────────────────── #}
+{# ── QR code + barcode ───────────────────────────────────── #}
 <div class="panel" style="text-align:center;padding:20px 24px" id="barcodePanel">
-  <img src="{{ url_for('lms.book_barcode_svg', bid=book.id) }}"
-       alt="Barcode for {{ book.book_code }}"
-       style="max-width:320px;width:100%;height:auto">
-  <p class="hint" style="margin-top:6px">{{ book.book_code }}</p>
+  <p class="hint" style="margin-bottom:10px">QR code — scan with any phone camera</p>
+  <img src="{{ url_for('lms.book_qr_svg', bid=book.id) }}"
+       alt="QR code for {{ book.book_code }}"
+       style="width:180px;height:180px;display:inline-block">
+  <br>
+  <details style="margin-top:14px;display:inline-block;text-align:left">
+    <summary class="hint" style="cursor:pointer">Show barcode (USB scanner)</summary>
+    <img src="{{ url_for('lms.book_barcode_svg', bid=book.id) }}"
+         alt="Barcode for {{ book.book_code }}"
+         style="max-width:320px;width:100%;margin-top:8px">
+  </details>
+  <p class="hint" style="margin-top:8px">{{ book.book_code }}</p>
 </div>
 <div class="panel"><h2>Details</h2>
   <div class="table-wrap" style="margin-bottom:0">
