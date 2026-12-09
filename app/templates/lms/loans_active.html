@@ -5,6 +5,7 @@
 <div class="page-head">
   <h1>Active loans <span class="text-muted fw-600" style="font-size:16px">({{ total }})</span></h1>
   <div class="actions">
+    <a class="btn" href="{{ url_for('lms.scan') }}">📷 Scan to lend / return</a>
     <a class="btn ghost" href="{{ url_for('lms.returns') }}">↩️ Returns</a>
     <a class="btn bad" href="{{ url_for('lms.loans_overdue') }}">⚠️ Overdue</a>
   </div>
